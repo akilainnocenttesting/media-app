@@ -16,3 +16,16 @@ missing = sorted(set(jobs) - listed - {"required"})
 if missing:
     sys.exit(f"required does not wait for: {', '.join(missing)}")
 print(f"required waits for all {len(listed)} jobs: {', '.join(sorted(listed))}")
+
+# Every workflow runs its steps with bash -eo pipefail: without it a failure inside a pipe (`| tee`) passes the step,
+# as e2e-web did with 7 failed tests (2026-11-30).
+from pathlib import Path
+
+lax = [
+    str(w)
+    for w in sorted(Path(path).parent.glob("*.yml"))
+    if not re.search(r"^defaults:\n  run:\n    shell: bash\n", w.read_text(encoding="utf-8"), flags=re.M)
+]
+if lax:
+    sys.exit(f"without `defaults: run: shell: bash` (pipefail): {', '.join(lax)}")
+print("every workflow runs with pipefail")

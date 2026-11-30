@@ -47,6 +47,11 @@ permissions:
   contents: read
 env:
   API_SURFACE: admin
+# bash -eo pipefail: a command that fails inside a pipe (`| tee`) fails its step. Without it, e2e-web passed
+# with 7 failed tests (2026-11-30).
+defaults:
+  run:
+    shell: bash
 jobs:
   mobile-android:
     if: inputs.android
@@ -110,7 +115,7 @@ jobs:
           b = S.objects.get(key='brand'); b.data['appearance'] = {'theme': 'bold'}; b.save()"
           API_SURFACE=public nohup uv run uvicorn config.asgi:application --port 8010 --log-level warning > "$EVIDENCE/api.log" 2>&1 &
           for _ in $(seq 30); do curl -sf http://127.0.0.1:8010/health/live > /dev/null && break; sleep 1; done
-          curl -sf http://127.0.0.1:8010/api/v1/app-config | head -c 200
+          curl -sf -o /tmp/app-config.json http://127.0.0.1:8010/api/v1/app-config && head -c 200 /tmp/app-config.json
       - name: Google's copy of Maven Central first, for Flutter's plugin build too (ADR-0048)
         run: mkdir -p ~/.gradle/init.d && cp support/scripts/gradle-mirror.init.gradle.kts ~/.gradle/init.d/
       - name: Build the three apps
@@ -163,7 +168,7 @@ jobs:
     timeout-minutes: 75
     env:
       EVIDENCE: ${{ github.workspace }}/evidence
-    defaults: { run: { working-directory: mobile } }
+    defaults: { run: { shell: bash, working-directory: mobile } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

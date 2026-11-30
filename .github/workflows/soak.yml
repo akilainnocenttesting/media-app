@@ -16,6 +16,11 @@ permissions:
 concurrency:
   group: soak-${{ github.ref }}
   cancel-in-progress: false
+# bash -eo pipefail: a command that fails inside a pipe (`| tee`) fails its step. Without it, e2e-web passed
+# with 7 failed tests (2026-11-30).
+defaults:
+  run:
+    shell: bash
 jobs:
   plan:
     runs-on: ubuntu-24.04

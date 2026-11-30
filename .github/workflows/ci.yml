@@ -11,6 +11,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   API_SURFACE: admin
+# bash -eo pipefail: a command that fails inside a pipe (`| tee`) fails its step. Without it, e2e-web passed
+# with 7 failed tests (2026-11-30).
+defaults:
+  run:
+    shell: bash
 jobs:
   api:
     runs-on: ubuntu-24.04
@@ -25,7 +30,7 @@ jobs:
         image: redis:7-alpine
         ports: ["6379:6379"]
         options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
-    defaults: { run: { working-directory: backend } }
+    defaults: { run: { shell: bash, working-directory: backend } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -173,7 +178,7 @@ jobs:
   mobile:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    defaults: { run: { working-directory: mobile } }
+    defaults: { run: { shell: bash, working-directory: mobile } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

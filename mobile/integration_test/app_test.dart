@@ -39,7 +39,12 @@ void main() {
       await t.pump(const Duration(milliseconds: 200));
       if (f.evaluate().isNotEmpty) return;
     }
-    final shown = find.byType(Text).evaluate().map((e) => (e.widget as Text).data).nonNulls.take(30);
+    final shown = find
+        .byType(Text)
+        .evaluate()
+        .map((e) => (e.widget as Text).data)
+        .nonNulls
+        .take(30);
     fail('never appeared: $f; on screen: ${shown.join(' | ')}');
   }
 
@@ -86,7 +91,11 @@ void main() {
   /// Brought clear of the bars first: how much of it shows depends on the phone.
   Future<void> openCover(WidgetTester t) async {
     final cover = find.byType(CoverCard).first;
-    for (var i = 0; i < 6 && t.getCenter(cover).dy > t.view.physicalSize.height / t.view.devicePixelRatio * 0.6; i++) {
+    for (
+      var i = 0;
+      i < 6 && t.getCenter(cover).dy > t.view.physicalSize.height / t.view.devicePixelRatio * 0.6;
+      i++
+    ) {
       await t.drag(find.byType(CustomScrollView).first, const Offset(0, -200));
       await t.pump(const Duration(milliseconds: 600));
     }
@@ -103,7 +112,9 @@ void main() {
       // ignore: deprecated_member_use
       ServicesBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
         'flutter/navigation',
-        const JSONMethodCodec().encodeMethodCall(MethodCall('pushRouteInformation', {'location': path, 'state': null})),
+        const JSONMethodCodec().encodeMethodCall(
+          MethodCall('pushRouteInformation', {'location': path, 'state': null}),
+        ),
         (_) {},
       );
 
@@ -147,7 +158,9 @@ void main() {
     await until(t, find.descendant(of: find.byType(CoverCard), matching: find.byType(MetaLine)));
     await openCover(t);
     await until(t, find.byType(ArticleBody));
-    await t.tap(find.descendant(of: find.byType(ActionBar), matching: find.bySemanticsLabel('Hifadhi')));
+    await t.tap(
+      find.descendant(of: find.byType(ActionBar), matching: find.bySemanticsLabel('Hifadhi')),
+    );
     for (var i = 0; i < 100; i++) {
       await t.pump(const Duration(milliseconds: 200));
       final rows = await db.select(db.savedArticles).get();

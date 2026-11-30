@@ -27,9 +27,12 @@ class NetLog extends HttpOverrides {
           : await Socket.startConnect(host, port);
       unawaited(
         task.socket.then(
-          (s) => print('NET $at s connected $host:$port local ${s.port} in ${_clock.elapsedMilliseconds - started} ms'),
-          onError: (Object e) =>
-              print('NET $at s failed $host:$port in ${_clock.elapsedMilliseconds - started} ms: $e'),
+          (s) => print(
+            'NET $at s connected $host:$port local ${s.port} in ${_clock.elapsedMilliseconds - started} ms',
+          ),
+          onError: (Object e) => print(
+            'NET $at s failed $host:$port in ${_clock.elapsedMilliseconds - started} ms: $e',
+          ),
         ),
       );
       return task;

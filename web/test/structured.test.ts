@@ -88,3 +88,27 @@ describe("complete for Google (test/google.ts)", () => {
     );
   });
 });
+
+describe("S2: the publisher", () => {
+  test("its logo is the database's symbol, its largest square rendition at its own size, at least 112 px", () => {
+    const org = organization(site) as unknown as { logo: { url: string; width: number; height: number } };
+    expect(org.logo).toEqual({
+      "@type": "ImageObject",
+      url: "http://localhost:3000/theme/s3.png",
+      width: 192,
+      height: 192,
+    });
+  });
+  test("with no symbol yet, the brand's initial drawn at 512 px (ADR-0053), never no logo", () => {
+    const bare = { ...site, identity: { ...site.identity, symbol: null } } as typeof site;
+    const org = organization(bare) as unknown as { logo: { url: string; width: number } };
+    expect(org.logo.url).toMatch(/^http:\/\/localhost:3000\/icons\/[0-9a-f]{12}\/icon-512\.png$/);
+    expect(org.logo.width).toBeGreaterThanOrEqual(112);
+  });
+  test("its profiles elsewhere come from the admin, and its policies are named", () => {
+    const org = organization(site) as unknown as Record<string, unknown>;
+    expect(org.sameAs).toEqual(["https://x.com/mfano"]);
+    expect(org.publishingPrinciples).toBe("http://localhost:3000/editorial-policy");
+    expect(org.correctionsPolicy).toBe("http://localhost:3000/corrections");
+  });
+});

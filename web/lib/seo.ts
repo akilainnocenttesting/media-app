@@ -1,4 +1,5 @@
 import "server-only";
+import { INSTALL, version } from "@/lib/icons";
 import type { Article, Card, Site } from "./api";
 import { env } from "./env";
 import { at, type Locale } from "./locale";
@@ -24,8 +25,25 @@ const thumbnail = (site: Site, c: Pick<Card, "image" | "video" | "youtube_id">):
 export const duration = (ms: number | null) =>
   ms ? `PT${Math.floor(ms / 60_000)}M${Math.round(ms / 1000) % 60}S` : undefined;
 
+/** The symbol's square renditions and their sizes (backend site_config/logos.py SIZES), largest first. */
+const RENDITIONS: [string, number][] = [
+  ["large", 512],
+  ["3x", 192],
+  ["2x", 128],
+];
+/**
+ * The publisher (S2). Its logo is the database's: the uploaded symbol's largest square rendition, with that
+ * rendition's own size; until a symbol is uploaded, the site's 512 px icon drawn from the brand's initial
+ * (ADR-0053). Either way at least 112 px. Policies only where the publisher has such a page: ethics, masthead and
+ * ownership pages do not exist yet.
+ */
+function logoOf(site: Site) {
+  const png = site.identity.symbol?.png ?? {};
+  const [key, size] = RENDITIONS.find(([k]) => png[k]) ?? ["", INSTALL];
+  const url = key ? absolute(png[key] ?? "") : absolute(`/icons/${version(site)}/icon-${INSTALL}.png`);
+  return { "@type": "ImageObject", url, width: size, height: size };
+}
 export function organization(site: Site, locale: Locale = "sw") {
-  const logo = site.identity.symbol ?? site.identity.wordmark_light;
   // The brand's own line in the reader's language (Google recommends a description); absent if not written.
   const description = (locale === "en" ? site.identity.tagline_en : site.identity.tagline_sw)?.trim();
   return {
@@ -34,16 +52,7 @@ export function organization(site: Site, locale: Locale = "sw") {
     name: site.identity.brand_name,
     url: absolute("/"),
     ...(description ? { description } : {}),
-    ...(logo
-      ? {
-          logo: {
-            "@type": "ImageObject",
-            url: absolute(logo.png["3x"] ?? Object.values(logo.png)[0] ?? ""),
-            width: logo.width,
-            height: logo.height,
-          },
-        }
-      : {}),
+    logo: logoOf(site),
     ...(site.seo.same_as.length ? { sameAs: site.seo.same_as } : {}),
     publishingPrinciples: absolute("/editorial-policy"),
     correctionsPolicy: absolute("/corrections"),

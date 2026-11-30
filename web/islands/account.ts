@@ -347,6 +347,8 @@ function paintCounts() {
       const el = $(`[data-n="${what}"]`, stats);
       if (el) el.textContent = compact(s[what]);
       const holder = el?.parentElement;
+      // S11: below the floor the API says 0; nothing is shown rather than a small number.
+      if (holder) holder.hidden = s[what] === 0;
       const said = holder && $("[data-said]", holder);
       if (said) said.textContent = say(holder, "say", s[what]);
     }

@@ -93,7 +93,7 @@ def like(user: Any, post_id: str, on: bool = True) -> dict[str, Any]:
     post = post_of(post_id)
     _allowed(post, "likes")
     _toggle(Like, "likes", user, post, on)
-    return {"liked": on, **counters.get([str(post.pk)])[str(post.pk)]}
+    return {"liked": on, **_shown(counters.get([str(post.pk)])[str(post.pk)])}
 
 
 def bookmark(user: Any, post_id: str, on: bool = True) -> dict[str, Any]:
@@ -102,7 +102,7 @@ def bookmark(user: Any, post_id: str, on: bool = True) -> dict[str, Any]:
     post = post_of(post_id)
     _allowed(post, "bookmarks")
     _toggle(Bookmark, "bookmarks", user, post, on)
-    return {"bookmarked": on, **counters.get([str(post.pk)])[str(post.pk)]}
+    return {"bookmarked": on, **_shown(counters.get([str(post.pk)])[str(post.pk)])}
 
 
 def state(user: Any, post_ids: list[str]) -> dict[str, dict[str, Any]]:
@@ -123,10 +123,12 @@ def state(user: Any, post_ids: list[str]) -> dict[str, dict[str, Any]]:
         else set()
     )
     rules = policies(ids)
+    least = floor()
     return {
         pid: {
             **counts.get(pid, dict.fromkeys(counters.FIELDS, 0)),
-            "readers": people.get(pid, 0),
+            "views": public(counts.get(pid, {}).get("views", 0), least),
+            "readers": public(people.get(pid, 0), least),
             "liked": pid in liked,
             "bookmarked": pid in kept,
             "likes_on": pid in rules and rules[pid].likes,
@@ -245,6 +247,21 @@ def follow(user: Any, kind: str, target: str, on: bool = True) -> bool:
     return False
 
 
+def _shown(counts: dict[str, int]) -> dict[str, int]:
+    return {**counts, "views": public(counts.get("views", 0), floor())}
+
+
+def floor() -> int:
+    """S11: views and readers below this are not shown to readers (Settings → Engagement)."""
+    section = get_section("engagement")[0]
+    return section.public_count_floor if isinstance(section, Engagement) else 100
+
+
+def public(n: int, least: int) -> int:
+    """A count readers may see: itself from the floor up, else 0, which every screen hides."""
+    return n if n >= least else 0
+
+
 def _readers(ids: list[str]) -> dict[str, int]:
     """Distinct readers: the HyperLogLog, or the last saved total if Redis lost it (whichever is more)."""
     from newsplatform.engagement import views
@@ -288,10 +305,12 @@ def readers_of(post_id: str, cursor: str = "") -> dict[str, Any]:
     page = list(rows.order_by("-last_at")[:31])
     total = _readers([str(post.pk)])[str(post.pk)]
     signed = Reading.objects.filter(post=post).count()
+    least = floor()
+    shown = public(total, least)
     return {
-        "readers": total,
-        "views": counters.get([str(post.pk)])[str(post.pk)]["views"],
-        "guests": max(0, total - signed),
+        "readers": shown,
+        "views": public(counters.get([str(post.pk)])[str(post.pk)]["views"], least),
+        "guests": max(0, total - signed) if shown else 0,
         "results": [
             {
                 "name": r.user.display_name or r.user.username or "",

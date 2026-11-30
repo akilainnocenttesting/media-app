@@ -30,34 +30,39 @@ class StoryStats extends ConsumerWidget {
     final state = ref.watch(postStateProvider(postId)).value;
     final style = context.type.caption.copyWith(color: c.textSecondary);
     String n(int? v) => v == null ? '–' : compact(v);
+    // S11: below the floor set in the admin the API says 0, and the count is not shown at all.
+    final views = state == null || state.views > 0;
+    final readers = state == null || state.readers > 0;
     return Row(
       children: [
-        Semantics(
-          label: state == null ? null : s.viewsCount(state.views),
-          excludeSemantics: true,
-          child: Row(
-            children: [
-              NewsIcon(NewsIcons.eye, size: 15, color: c.textSecondary),
-              const SizedBox(width: 4),
-              Text(n(state?.views), style: style),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        Pressable(
-          label: state == null ? s.readersTitle : s.readersCount(state.readers),
-          onTap: () => unawaited(showReaders(context, postId)),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        if (views)
+          Semantics(
+            label: state == null ? null : s.viewsCount(state.views),
+            excludeSemantics: true,
             child: Row(
               children: [
-                NewsIcon(NewsIcons.users, size: 15, color: c.textSecondary),
+                NewsIcon(NewsIcons.eye, size: 15, color: c.textSecondary),
                 const SizedBox(width: 4),
-                Text(n(state?.readers), style: style),
+                Text(n(state?.views), style: style),
               ],
             ),
           ),
-        ),
+        if (views && readers) const SizedBox(width: 6),
+        if (readers)
+          Pressable(
+            label: state == null ? s.readersTitle : s.readersCount(state.readers),
+            onTap: () => unawaited(showReaders(context, postId)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              child: Row(
+                children: [
+                  NewsIcon(NewsIcons.users, size: 15, color: c.textSecondary),
+                  const SizedBox(width: 4),
+                  Text(n(state?.readers), style: style),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

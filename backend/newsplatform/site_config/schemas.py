@@ -192,6 +192,11 @@ class Engagement(Section):
     # Views, likes and comments on the cards of lists, before a story is opened. A count a story does not
     # allow (likes off, comments closed) is never shown, whatever this says.
     card_counts: bool = _field(True, "Show counts on story cards", "Onyesha idadi kwenye kadi za habari")
+    # S11: views and readers are shown only from this many: a story read twice says nothing, and "2" reads as
+    # failure. Below it the API answers 0, which every reader's screen hides.
+    public_count_floor: int = _field(
+        100, "Show views and readers from", "Onyesha watazamaji na wasomaji kuanzia", ge=1, le=100_000
+    )
     # Web Push to every browser that asked, when a story is first published (ADR-0051).
     push_new_stories: bool = _field(
         True, "Notify readers of each new story", "Wajulishe wasomaji kila habari mpya"

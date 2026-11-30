@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:news_app/core/account/session.dart';
 import 'package:news_app/features/account/engagement.dart';
 import 'package:news_app/features/account/sign_in.dart';
+import 'package:news_app/ui/components/basics.dart';
 import 'package:news_app/ui/components/card_counts.dart';
 
 import '../support/harness.dart';
@@ -205,5 +206,32 @@ void main() {
     expect(find.text('12'), findsNothing);
     expect(find.text('1.2K'), findsNothing);
     expect(sent(api, 'GET', '/engagement/state'), isEmpty);
+  });
+
+  testWidgets('S11: views and readers below the floor are not shown, never as 0 or 2', (t) async {
+    final api = reader()
+      ..replies['/api/v1/engagement/state'] = {
+        id: {'views': 0, 'readers': 0, 'likes': 2, 'comments': 0, 'liked': false},
+      }
+      ..replies['/api/v1/engagement/posts/$id/opened'] = {
+        'views': 0,
+        'readers': 0,
+        'likes': 2,
+        'comments': 0,
+      };
+    final p = await start(t, api: api, locale: 'en');
+    await p.push(path);
+    final stats = find.byType(StoryStats);
+    expect(stats, findsOneWidget);
+    expect(find.descendant(of: stats, matching: find.text('0')), findsNothing);
+    expect(find.descendant(of: stats, matching: find.byType(Pressable)), findsNothing);
+  });
+
+  testWidgets('S11: from the floor up, views and readers are shown in short form', (t) async {
+    final p = await start(t, api: reader(), locale: 'en');
+    await p.push(path);
+    final stats = find.byType(StoryStats);
+    expect(find.descendant(of: stats, matching: find.text('41')), findsOneWidget);
+    expect(find.descendant(of: stats, matching: find.text('31')), findsOneWidget);
   });
 }

@@ -76,7 +76,6 @@ export function AuthSheet({ t, methods, brand }: { t: T; methods: Methods; brand
       data-auth-sheet
       aria-labelledby="auth-title"
       data-local={methods.local_sms ? "" : undefined}
-      data-resend={methods.resend_seconds}
       data-terms={methods.terms_version}
       data-say-phone={t("errorPhone")}
       data-say-country={t("errorCountry")}

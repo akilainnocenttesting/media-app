@@ -238,6 +238,8 @@ function countdown(d: HTMLElement, seconds: number) {
   resendTimer = setInterval(tick, 1000);
 }
 async function sendCode(d: HTMLElement) {
+  // Every request may cost an SMS: none without a number.
+  if (!phone) return step("start");
   const { status, data } = await call<{
     challenge: string;
     phone: string;
@@ -592,7 +594,9 @@ export function start(given: Tools) {
     if (target.closest("[data-sheet-close]")) return closeSheets();
     if (target instanceof HTMLDialogElement && target.classList.contains("sheet")) return target.close(); // backdrop
     if (target.closest("[data-change-phone]")) return step("start");
-    if (target.closest("[data-resend]")) return sendCode(sheet() as HTMLElement);
+    // Only the resend button itself: the sheet once carried data-resend too, so any click in it asked for a code.
+    const resend = target.closest<HTMLButtonElement>("button[data-resend]");
+    if (resend) return resend.disabled ? undefined : sendCode(sheet() as HTMLElement);
     if (target.closest("[data-comments-more]")) return loadComments(true);
     if (target.closest("[data-cancel-reply]")) return cancelReply();
     const li = target.closest<HTMLElement>("li.comment");

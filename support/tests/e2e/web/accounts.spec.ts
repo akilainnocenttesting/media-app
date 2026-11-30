@@ -123,6 +123,29 @@ test.describe("readers' accounts (ADR-0050)", () => {
     await expect(page.locator("dialog[open]")).toHaveCount(0);
   });
 
+  test("one tap asks for one code; a click elsewhere in the sheet asks for none (each may cost an SMS)", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname === "/api/auth/code") asked.push(r.postData() ?? "");
+    });
+    await ready(page, "/profile");
+    await page.getByRole("button", { name: "Ingia" }).click();
+    const field = page.locator('[data-form="phone"] input[name=phone]');
+    await field.click();
+    await page.locator("#auth-title").click();
+    expect(asked, "clicks before a number is given").toEqual([]);
+    const phone = fresh();
+    await field.fill(phone);
+    await page.locator('[data-form="phone"] button[type=submit]').click();
+    await expect(page.locator("[data-local-code]")).toBeVisible();
+    await page.locator("#auth-code").click();
+    await page.locator("[data-code-lead]").click();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(phone);
+  });
+
   test("signing out from You", async ({ page }) => {
     await ready(page, "/profile");
     await page.getByRole("button", { name: "Ingia" }).click();

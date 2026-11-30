@@ -120,6 +120,10 @@ class MethodsView(ReaderView):
         return Response(data, headers={"Cache-Control": "public, max-age=60, s-maxage=60"})
 
 
+# Readers whose address is unknown share one limit: an attacker who hides it gains nothing.
+UNKNOWN_READER = "unknown"
+
+
 class CodeRequestView(ReaderView):
     needs_reader = False
     authentication_classes = []
@@ -133,7 +137,7 @@ class CodeRequestView(ReaderView):
     def post(self, request: Request) -> Response:
         sent = signin.request_code(
             str(body(request).get("phone", "")),
-            ip=self.ip(request) or "0.0.0.0",  # noqa: S104 (a subject for the limiter, not a socket)
+            ip=self.ip(request) or UNKNOWN_READER,
             locale="en" if body(request).get("locale") == "en" else "sw",
         )
         answer: dict[str, Any] = {

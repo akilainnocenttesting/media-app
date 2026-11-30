@@ -31,7 +31,7 @@ def _after(cursor: str) -> tuple[datetime, str] | None:
     try:
         at, pk = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
         return datetime.fromisoformat(at), str(pk)
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         return None
 
 

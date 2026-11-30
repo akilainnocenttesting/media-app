@@ -291,7 +291,7 @@ def check(payment: Payment) -> Payment:
         return payment
     try:
         found = provider.status(config, payment.reference)
-    except StepFailed, ServiceUnavailable:
+    except (StepFailed, ServiceUnavailable):
         return payment
     state = str(found.get("status", ""))
     if state in _FINAL:

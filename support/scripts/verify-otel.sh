@@ -40,7 +40,7 @@ with trace.get_tracer("verify").start_as_current_span("verify-parent"):
 trace.get_tracer_provider().shutdown()
 PY
 sleep 6
-python3 - "$out/traces.json" << 'PY'
+../support/scripts/py - "$out/traces.json" << 'PY'
 import json, re, sys
 raw = open(sys.argv[1]).read()
 spans = []

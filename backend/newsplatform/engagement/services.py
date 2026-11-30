@@ -47,7 +47,7 @@ def post_of(post_id: str) -> Any:
 
     try:
         post = Post.objects.select_related("category").filter(pk=post_id, status=Status.PUBLISHED).first()
-    except ValueError, DomainError:
+    except (ValueError, DomainError):
         post = None
     if post is None:
         raise NotFound("This story is not available.")
@@ -238,7 +238,7 @@ def follow(user: Any, kind: str, target: str, on: bool = True) -> bool:
         try:
             with transaction.atomic():
                 Follow.objects.create(user=user, kind=kind, target=target)
-        except IntegrityError, ValueError, DomainError:
+        except (IntegrityError, ValueError, DomainError):
             pass
         return True
     Follow.objects.filter(user=user, kind=kind, target=target).delete()

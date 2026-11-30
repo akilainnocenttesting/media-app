@@ -36,4 +36,4 @@ for run in 0 1 2 3 4 5 6; do
   [ "$run" = 0 ] || times+=("$ms")
 done
 adb shell cmd connectivity airplane-mode disable
-python3 -I "$(dirname "$0")/mobile-perf.py" build/integration_response_data.json build "${times[@]}"
+"$(dirname "$0")/py" "$(dirname "$0")/mobile-perf.py" build/integration_response_data.json build "${times[@]}"

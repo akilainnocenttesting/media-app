@@ -65,7 +65,9 @@ dev = [
 
 [tool.ruff]
 line-length = 110
-target-version = "py314"
+# py313, not py314: the formatter would strip the parentheses from `except (A, B):` (PEP 758),
+# and the 3.14-only form breaks every tool that parses with an older Python. ruff reports it as a syntax error.
+target-version = "py313"
 [tool.ruff.lint]
 select = ["E","F","I","B","UP","S","DJ","SIM","RUF","PT","C4","DTZ","T20","PTH","ASYNC"]
 ignore = ["RUF012", "S308"]

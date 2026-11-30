@@ -23,7 +23,7 @@ class UserManager(BaseUserManager["User"]):
         phone: str | None = None,
         password: str | None = None,
         **extra: object,
-    ) -> User:
+    ) -> "User":
         if not email and not phone and not extra.get("username"):
             raise ValueError("A user needs an email, a phone number or a username")
         user = self.model(email=email.strip().lower() if email else None, phone=phone, **extra)

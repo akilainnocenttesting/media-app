@@ -122,7 +122,7 @@ def _decode(cursor: str | None) -> tuple[list[Any] | None, int]:
         if not isinstance(values, list) or not isinstance(page, int) or page < 1:
             raise ValueError
         return values, page
-    except ValueError, TypeError, json.JSONDecodeError:
+    except (ValueError, TypeError, json.JSONDecodeError):
         return None, 1
 
 

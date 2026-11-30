@@ -69,6 +69,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.13.9" }
       - run: pnpm --filter @news/design-tokens build
       - name: Generated code is current
         run: |
@@ -145,7 +147,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - id: flutter
-        run: echo "version=$(jq -r .flutter mobile/.fvmrc)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+        run: |
+          version=$(jq -er '.flutter // empty' mobile/.fvmrc) && [ -n "$version" ] ||
+            { echo "::error file=mobile/.fvmrc::No Flutter version in mobile/.fvmrc"; exit 1; }
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: { flutter-version: "${{ steps.flutter.outputs.version }}", channel: stable, cache: true }
       - run: flutter pub get && dart analyze --fatal-infos && flutter test
@@ -174,7 +180,11 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: gradle }
       - id: flutter
-        run: echo "version=$(jq -r .flutter mobile/.fvmrc)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+        run: |
+          version=$(jq -er '.flutter // empty' mobile/.fvmrc) && [ -n "$version" ] ||
+            { echo "::error file=mobile/.fvmrc::No Flutter version in mobile/.fvmrc"; exit 1; }
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: { flutter-version: "${{ steps.flutter.outputs.version }}", channel: stable, cache: true }
       - run: flutter pub get --enforce-lockfile
@@ -188,10 +198,13 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test integration_test test_driver
       - run: dart analyze --fatal-infos
       - name: Unit, widget and golden tests
+        id: tests
         run: flutter test
+      # Flutter writes each failed golden's master, test and diff images to test/<folder>/failures/.
+      # Only when the tests themselves failed: an earlier failure has no pictures to send.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with: { name: golden-failures, path: "mobile/test/**/failures", retention-days: 7 }
+        if: failure() && steps.tests.outcome == 'failure'
+        with: { name: golden-failures, path: "mobile/test/**/failures/*.png", retention-days: 7 }
       - name: App bundle and an APK per processor
         run: |
           flutter build appbundle --release --flavor prod --dart-define-from-file=config/prod.json --obfuscate --split-debug-info=build/symbols
@@ -221,7 +234,11 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: gradle }
       - id: flutter
-        run: echo "version=$(jq -r .flutter mobile/.fvmrc)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+        run: |
+          version=$(jq -er '.flutter // empty' mobile/.fvmrc) && [ -n "$version" ] ||
+            { echo "::error file=mobile/.fvmrc::No Flutter version in mobile/.fvmrc"; exit 1; }
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: { flutter-version: "${{ steps.flutter.outputs.version }}", channel: stable, cache: true }
       - name: The API, filled by the demo seed
@@ -240,7 +257,7 @@ jobs:
           (cd .. && docker compose --profile storage up -d --wait seaweedfs)
           uv sync --locked
           uv run python manage.py migrate -v0
-          uv run python manage.py seed_demo --posts=60 --images=8 --videos=2
+          uv run python manage.py seed_demo --posts=60 --images=10 --videos=2
           uv run python manage.py shell -v0 -c "
           from newsplatform.site_config.models import SettingsSection as S
           S.objects.update_or_create(key='app', defaults={'data': {'min_android': '0.1.0', 'store_android': 'https://example.com'}})
@@ -299,7 +316,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - id: flutter
-        run: echo "version=$(jq -r .flutter mobile/.fvmrc)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+        run: |
+          version=$(jq -er '.flutter // empty' mobile/.fvmrc) && [ -n "$version" ] ||
+            { echo "::error file=mobile/.fvmrc::No Flutter version in mobile/.fvmrc"; exit 1; }
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: { flutter-version: "${{ steps.flutter.outputs.version }}", channel: stable, cache: true }
       - run: flutter pub get --enforce-lockfile

@@ -3,9 +3,9 @@ import { ago, type CardData, type NewsEnv } from "@news/ui/news";
 import type { T } from "@/lib/i18n";
 
 /**
- * Breaking news, first on every page, under the fixed top: the label with a beating dot, the whole headline, how long
- * ago. When there are several, they take turns (islands/site.ts): all are laid in one grid cell, so the bar is as tall
- * as the longest and never changes height while they turn. Turning stops under the pointer or the keyboard, has a
+ * Breaking news, on Home and the section fronts only (U1, ADR-0044), under the fixed top: ONE line of 48 px, the
+ * label with a beating dot, the headline cut with an ellipsis, how long ago. When there are several, they take turns
+ * (islands/site.ts) in one grid cell, so the bar never changes height while they turn. Turning stops under the pointer or the keyboard, has a
  * pause button (WCAG 2.2.2), and does not start for those who asked for less motion. Its colours are the theme's.
  */
 export function Breaking({ list, env, t }: { list: CardData[]; env: NewsEnv; t: T }) {
@@ -18,8 +18,8 @@ export function Breaking({ list, env, t }: { list: CardData[]; env: NewsEnv; t: 
       data-breaking={many ? "" : undefined}
       className="breaking relative overflow-hidden bg-signal-breaking-bg text-signal-breaking-fg"
     >
-      <div className="relative mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 lg:gap-4 lg:py-3">
-        <p className="flex shrink-0 items-center gap-2 self-start pt-0.5 font-bold text-caption text-signal-breaking-label uppercase tracking-wider lg:self-center">
+      <div className="relative mx-auto flex h-12 max-w-7xl items-center gap-3 px-4 lg:gap-4">
+        <p className="flex shrink-0 items-center gap-2 font-bold text-caption text-signal-breaking-label uppercase tracking-wider">
           <span aria-hidden className="beat relative grid size-2.5 place-items-center">
             <span className="size-2.5 rounded-full bg-current" />
           </span>
@@ -36,21 +36,23 @@ export function Breaking({ list, env, t }: { list: CardData[]; env: NewsEnv; t: 
               inert={i > 0 ? true : undefined}
               aria-roledescription={many ? "slide" : undefined}
               aria-label={many ? t("breakingOf", { at: i + 1, total: list.length }) : undefined}
-              className="slide relative col-start-1 row-start-1 flex min-w-0 flex-col justify-center"
+              className="slide relative col-start-1 row-start-1 flex min-w-0 items-baseline gap-2"
             >
               <a
                 href={card.path}
-                className="line-clamp-2 font-semibold text-label after:absolute after:inset-0 hover:underline lg:line-clamp-1 lg:text-body-m"
+                className="min-w-0 truncate font-semibold text-label after:absolute after:inset-0 hover:underline lg:text-body-m"
               >
                 {card.headline}
               </a>
-              <span className="text-caption opacity-75">{ago(card.published_at, env)}</span>
+              <span className="shrink-0 whitespace-nowrap text-caption max-sm:hidden">
+                {ago(card.published_at, env)}
+              </span>
             </li>
           ))}
         </ul>
         {many && (
           <div className="flex shrink-0 items-center gap-1">
-            <span className="text-caption tabular-nums opacity-75" data-breaking-at aria-hidden>
+            <span className="text-caption tabular-nums max-sm:hidden" data-breaking-at aria-hidden>
               1/{list.length}
             </span>
             <button

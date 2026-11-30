@@ -3,7 +3,7 @@ import { ArticleBody } from "@news/ui/content";
 import { address, Picture, type VideoAsset } from "@news/ui/media";
 import { LivePill, type NewsEnv, PremiumMark, RowCard, SectionHeading } from "@news/ui/news";
 import { VideoPlayer, YouTubeFacade } from "@news/ui/player";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { type Article, offer, orNull } from "@/lib/api";
 import { type T, words } from "@/lib/i18n";
 import { contentOf, dateOf } from "@/lib/view";
@@ -105,6 +105,20 @@ function Byline({ a, env, t, zone }: { a?: Article; env: NewsEnv; t: T; zone: st
               <time dateTime={a.published_at}>{dateOf(a.published_at, env.locale, zone)}</time>
               {" · "}
               {t("minutesRead", { n: Math.max(1, a.reading_minutes) })}
+              {/* The same story in the other language, here where it is read: the header keeps its order (e07bb41). */}
+              {a.translations.map((x) => (
+                <Fragment key={x.locale}>
+                  {" · "}
+                  <a
+                    href={x.path}
+                    hrefLang={x.locale}
+                    lang={x.locale}
+                    className="tap -my-3 inline-flex items-center font-medium text-text-primary underline underline-offset-2"
+                  >
+                    {x.locale === "en" ? "English" : "Kiswahili"}
+                  </a>
+                </Fragment>
+              ))}
             </>
           ) : (
             bones(["w-48"])

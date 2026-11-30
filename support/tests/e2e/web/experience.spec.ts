@@ -57,18 +57,29 @@ test.describe("what makes the site pleasant to use", () => {
     await expect(next).toBeHidden();
   });
 
-  test("breaking news is first on every page, takes turns, and can be paused", async ({ page }) => {
+  test("U1: breaking news is one line on Home and the section fronts only, takes turns, and can be paused", async ({
+    page,
+  }) => {
     const home = await api("home?locale=sw");
     const now = Date.now();
     const hot = home.breaking.filter((c: { breaking_until: string }) => Date.parse(c.breaking_until) > now);
     test.skip(hot.length === 0, "Nothing is breaking in this data");
-    for (const path of ["/", "/latest", "/search"]) {
-      await ready(page, path);
-      await expect(page.getByRole("region", { name: "Habari za dharura" })).toBeVisible();
+    const all = await places("sw");
+    const banner = page.getByRole("region", { name: "Habari za dharura" });
+    for (const size of [PHONE, DESK]) {
+      await page.setViewportSize(size);
+      for (const path of ["/", all.category ?? "/"]) {
+        await ready(page, path);
+        await expect(banner, path).toBeVisible();
+        expect((await banner.boundingBox())?.height, `${path} at ${size.width}`).toBeLessThanOrEqual(48);
+      }
     }
-    // A breaking story's own page does not announce itself.
-    await ready(page, hot[0].path);
-    await expect(page.locator(`section.breaking a[href="${hot[0].path}"]`)).toHaveCount(0);
+    for (const name of ["article", "author", "search", "page", "missing"] as const) {
+      const path = all[name];
+      if (!path) continue;
+      await ready(page, path);
+      await expect(banner, name).toHaveCount(0);
+    }
     if (hot.length > 1) {
       await page.clock.install();
       await ready(page, "/");

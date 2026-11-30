@@ -2,7 +2,6 @@ import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { Bone, cx } from "./base";
 import {
   Bookmark,
-  ChevronLeft,
   ChevronRight,
   Crown,
   Eye,
@@ -12,6 +11,7 @@ import {
   MessageCircle,
   MessageSquareQuote,
   Play,
+  Radio,
   Share2,
   Zap,
 } from "./icons";
@@ -493,111 +493,74 @@ export function SectionHeading({ title, href, env }: { title?: string; href?: st
     </div>
   );
 }
-/** Circles with a ring, a shape nothing else has: something is happening now. Absent when nothing is. */
 /**
- * Rounds at the top, as people know them from their phones: live coverage first, its ring turning red and marked
- * LIVE; then the day's stories in a still red ring. The website's island greys the ones this browser has opened
- * and puts them last, so what is new is always first; the row says it goes on (a fade at its edge, chevrons at a
- * desk).
+ * Live coverage, and only that (U2): absent when nothing is live; an ordinary story is never a ring. On a phone,
+ * rings, as people know them, each with its LIVE mark and two lines under it, the whole row within 96 px (R3). At a
+ * desk, one compact line, "Mubashara sasa", with the live headlines side by side.
  */
-export function LiveRail({
-  cards,
-  stories = [],
-  env,
-  title,
-  back,
-  more,
-}: {
-  cards?: CardData[];
-  stories?: CardData[];
-  env: NewsEnv;
-  title: string;
-  back?: string;
-  more?: string;
-}) {
-  const live = new Set((cards ?? []).map((c) => c.id));
-  const rest = stories.filter((c) => !live.has(c.id));
-  if (cards?.length === 0 && rest.length === 0) return null;
-  const items: { card?: CardData; on: boolean }[] = cards
-    ? [...cards.map((card) => ({ card, on: true })), ...rest.map((card) => ({ card, on: false }))]
-    : Array.from({ length: 6 }, () => ({ on: false }));
+export function LiveRail({ cards, env, title }: { cards?: CardData[]; env: NewsEnv; title: string }) {
+  if (!cards?.length) return null;
   return (
-    <section aria-label={title} data-rail="" data-stories="" className="relative -mx-4 lg:mx-0">
-      <ul className="stories flex h-28 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 pt-2 scrollbar-none lg:h-32 lg:gap-4 lg:px-0">
-        {items.map(({ card, on }, i) => (
+    <section aria-label={title} data-stories="" className="relative -mx-4 lg:mx-0">
+      <ul className="stories flex h-24 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 pt-1 scrollbar-none lg:hidden">
+        {cards.map((card) => (
           <li
-            key={card?.id ?? i}
-            data-story={card?.path}
-            data-live={on ? "" : undefined}
-            className="story group relative w-[4.75rem] shrink-0 text-center lg:w-24"
+            key={card.id}
+            data-story={card.path}
+            data-live=""
+            className="story group relative w-[4.25rem] shrink-0 text-center"
           >
-            <span
-              className={cx(
-                "story-ring relative mx-auto block size-16 rounded-full lg:size-20",
-                on && "live",
-              )}
-            >
+            <span className="story-ring live relative mx-auto block size-14 rounded-full">
               <span className="block size-full overflow-hidden rounded-full border-[3px] border-bg bg-surface-sunken">
-                {card?.image ? (
+                {card.image ? (
                   <Picture
                     image={card.image}
                     mediaBase={env.mediaBase}
                     alt=""
-                    sizes="80px"
+                    sizes="56px"
                     className="size-full object-cover"
                   />
                 ) : (
-                  <span aria-hidden className="bone block! size-full" />
+                  <span
+                    aria-hidden
+                    className="grid size-full place-items-center bg-signal-live text-on-signal-live"
+                  >
+                    <Radio size={20} />
+                  </span>
                 )}
               </span>
-              {on && (
-                <span
-                  aria-hidden
-                  className="story-live absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-sm border-2 border-bg bg-signal-live px-1.5 font-bold text-[0.625rem] text-on-signal-live leading-4 tracking-wide"
-                >
-                  {env.t.live.toUpperCase()}
-                </span>
-              )}
+              <span
+                aria-hidden
+                className="story-live absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-sm border-2 border-bg bg-signal-live px-1 font-bold text-[0.5625rem] text-on-signal-live leading-3.5 tracking-wide"
+              >
+                {env.t.live.toUpperCase()}
+              </span>
             </span>
             {/* Two lines (R3): the editor's rail title, or the headline cut between words by the server. */}
-            <span className="rail-title mt-1.5 block text-[0.75rem] leading-[1.15]">
-              {card ? (
-                <a href={card.path} className="after:absolute after:inset-0">
-                  <span className="sr-only">
-                    {on ? `${env.t.live}: ` : ""}
-                    {card.headline}
-                  </span>
-                  <span aria-hidden>{card.rail_title || card.headline}</span>
-                </a>
-              ) : (
-                lines(["w-full", "w-2/3"])
-              )}
+            <span className="rail-title mt-1 block text-[0.75rem] leading-[1.15]">
+              <a href={card.path} className="after:absolute after:inset-0">
+                <span className="sr-only">{`${env.t.live}: ${card.headline}`}</span>
+                <span aria-hidden>{card.rail_title || card.headline}</span>
+              </a>
             </span>
           </li>
         ))}
       </ul>
-      {back &&
-        more &&
-        (
-          [
-            [-1, back, ChevronLeft, "left-1"],
-            [1, more, ChevronRight, "right-1"],
-          ] as const
-        ).map(([way, label, Sign, side]) => (
-          <button
-            key={way}
-            type="button"
-            data-tabs-go={way}
-            aria-label={label}
-            hidden
-            className={cx(
-              "rail-go absolute top-7 z-10 size-10 place-items-center rounded-full border border-border bg-surface-raised text-text-primary shadow-md hover:bg-surface max-lg:hidden",
-              side,
-            )}
-          >
-            <Sign size={18} />
-          </button>
-        ))}
+      <div className="hidden h-11 items-center gap-4 overflow-hidden border-border border-b lg:flex">
+        <p className="flex shrink-0 items-center gap-2 font-bold text-brand-text text-label uppercase tracking-wide">
+          <span aria-hidden className="size-2 rounded-full bg-signal-live motion-safe:animate-pulse" />
+          {title}
+        </p>
+        <ul className="flex min-w-0 items-center gap-6 overflow-hidden">
+          {cards.map((card) => (
+            <li key={card.id} className="min-w-0 max-w-[24rem] shrink truncate text-label">
+              <a href={card.path} className="hover:underline">
+                {card.rail_title || card.headline}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

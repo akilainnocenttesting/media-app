@@ -40,7 +40,8 @@ test.describe("guest browsing", () => {
     const { article } = await places("sw");
     await page.setViewportSize(DESK);
     await page.goto(article ?? "");
-    await page.locator('header a[hreflang="en"]').click();
+    // In the story's own line (the header's language button moved to You → Language in e07bb41).
+    await page.locator('article a[hreflang="en"]').click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("article h1")).toBeVisible();
     await expect(page).toHaveURL(/\/en\//);
@@ -361,6 +362,20 @@ test.describe("space is for news", () => {
         .first()
         .evaluate((li) => li.getBoundingClientRect().left),
     ).toBeGreaterThanOrEqual(0);
+  });
+
+  test("U2: the live rail holds live coverage only; at a desk, one compact line", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await ready(page, "/");
+    const rail = page.locator("section[data-stories]");
+    if (!(await rail.count())) test.skip(true, "nothing live");
+    const rings = rail.locator("li.story");
+    expect(await rings.count()).toBeGreaterThan(0);
+    for (const ring of await rings.all()) await expect(ring).toHaveAttribute("data-live", "");
+    await page.setViewportSize(DESK);
+    await expect(rings.first()).toBeHidden();
+    expect((await rail.boundingBox())?.height ?? 99).toBeLessThanOrEqual(48);
+    await expect(rail.getByText(/Mubashara sasa/i)).toBeVisible();
   });
 
   test("the live rail: two lines under each ring, within 96 (R3)", async ({ page }) => {

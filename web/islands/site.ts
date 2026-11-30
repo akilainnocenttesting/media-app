@@ -285,7 +285,7 @@ function stories() {
 // ---- a row of sections that goes on ----
 // The sides with more are marked for the stylesheet (a fade), and their chevrons shown; a chevron goes most of a row on.
 function tabs() {
-  for (const row of all("[data-tabs], [data-rail]") as NodeListOf<HTMLElement>) {
+  for (const row of all("[data-tabs], [data-rail], [data-stories]") as NodeListOf<HTMLElement>) {
     const list = row.querySelector("ul");
     if (!list) continue;
     const mark = () => {

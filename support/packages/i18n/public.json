@@ -194,7 +194,7 @@
   ],
   "offlineNote": ["Huna mtandao.", "You are offline."],
   "searchLabel": ["Tafuta habari", "Search the news"],
-  "searchPlaceholder": ["Habari, mahali, mtu au mwandishi", "Stories, places, people or writers"],
+  "searchPlaceholder": ["Tafuta habari…", "Search stories…"],
   "searchGo": ["Tafuta", "Search"],
   "searchClear": ["Futa maneno", "Clear the words"],
   "searchResultsFor": ["Matokeo ya “{v}”", "Results for “{v}”"],

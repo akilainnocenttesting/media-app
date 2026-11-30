@@ -1050,7 +1050,7 @@ abstract class Strings {
   /// No description provided for @searchPlaceholder.
   ///
   /// In sw, this message translates to:
-  /// **'Habari, mahali, mtu au mwandishi'**
+  /// **'Tafuta habari…'**
   String get searchPlaceholder;
 
   /// No description provided for @searchGo.

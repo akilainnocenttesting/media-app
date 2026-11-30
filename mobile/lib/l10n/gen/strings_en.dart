@@ -537,7 +537,7 @@ class StringsEn extends Strings {
   String get searchLabel => 'Search the news';
 
   @override
-  String get searchPlaceholder => 'Stories, places, people or writers';
+  String get searchPlaceholder => 'Search stories…';
 
   @override
   String get searchGo => 'Search';

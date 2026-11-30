@@ -547,7 +547,7 @@ class StringsSw extends Strings {
   String get searchLabel => 'Tafuta habari';
 
   @override
-  String get searchPlaceholder => 'Habari, mahali, mtu au mwandishi';
+  String get searchPlaceholder => 'Tafuta habari…';
 
   @override
   String get searchGo => 'Tafuta';

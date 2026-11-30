@@ -169,7 +169,7 @@ The Swahili in this product was written by a machine and is **not final**. A nat
 | 8b84da99595f | savedEmptyWeb | Gusa alama ya kuhifadhi kwenye habari yoyote. Itabaki kwenye kifaa hiki. | Tap the bookmark on any story. It stays on this device. |
 | 0dcd110240e4 | offlineNote | Huna mtandao. | You are offline. |
 | 841395cfbe9b | searchLabel | Tafuta habari | Search the news |
-| 1a9b51a7aaab | searchPlaceholder | Habari, mahali, mtu au mwandishi | Stories, places, people or writers |
+| f176ea74ff7e | searchPlaceholder | Tafuta habari… | Search stories… |
 | 1cd607b4a934 | searchGo | Tafuta | Search |
 | 0c62a060c430 | searchClear | Futa maneno | Clear the words |
 | 379ecd03fb03 | searchResultsFor | Matokeo ya “{v}” | Results for “{v}” |

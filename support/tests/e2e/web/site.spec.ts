@@ -448,3 +448,29 @@ test.describe("YouTube", () => {
     await expect(page.locator('iframe[src^="https://www.youtube-nocookie.com/embed/"]')).toBeVisible();
   });
 });
+
+for (const locale of ["sw", "en"] as const)
+  test(`U5: at 320 px the search hint fits and the button is inside the field (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { search } = await places(locale);
+    await ready(page, search ?? "/search");
+    const field = page.locator("form[data-search] #q");
+    const fits = await field.evaluate((el: HTMLInputElement) => {
+      const style = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return { text: el.placeholder, width: ctx.measureText(el.placeholder).width, room };
+    });
+    expect(fits.text.length, "a short hint").toBeLessThanOrEqual(20);
+    expect(fits.width, `"${fits.text}" fits`).toBeLessThanOrEqual(fits.room);
+    const box = await page.locator("form[data-search] > div").first().boundingBox();
+    const go = page.locator("form[data-search] button[type=submit]");
+    await expect(go).toHaveAccessibleName(/.+/);
+    const b = await go.boundingBox();
+    expect(box && b && b.x >= box.x && b.x + b.width <= box.x + box.width + 0.5, "inside the field").toBe(
+      true,
+    );
+  });

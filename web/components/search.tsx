@@ -23,11 +23,6 @@ export function SearchForm({ base, wanted, t }: { base: string; wanted: Wanted; 
         {t("searchLabel")}
       </label>
       <div className="flex h-12 items-center gap-1 rounded-full border border-border-strong bg-surface pr-1 pl-4 focus-within:border-text-primary lg:h-14">
-        {/* While results come, the magnifier turns (globals.css). */}
-        <span aria-hidden className="relative grid size-5 shrink-0 place-items-center text-text-secondary">
-          <Magnifier size={20} className="search-idle" />
-          <span className="search-spin absolute inset-0.5 rounded-full border-2 border-current border-t-transparent" />
-        </span>
         <input
           id="q"
           name="q"
@@ -55,11 +50,18 @@ export function SearchForm({ base, wanted, t }: { base: string; wanted: Wanted; 
         >
           <X size={18} />
         </button>
+        {/* U5: the submit is an icon inside the field, so the field keeps its width at 320 px. While results come,
+            its magnifier turns (globals.css). */}
         <button
           type="submit"
-          className="tap shrink-0 rounded-full bg-brand px-5 text-label text-on-brand hover:bg-brand-strong"
+          aria-label={t("searchGo")}
+          className="tap relative grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-strong lg:size-12"
         >
-          {t("searchGo")}
+          <Magnifier aria-hidden size={20} className="search-idle" />
+          <span
+            aria-hidden
+            className="search-spin absolute inset-2.5 rounded-full border-2 border-current border-t-transparent lg:inset-3.5"
+          />
         </button>
       </div>
       {wanted.kind && <input type="hidden" name="kind" value={wanted.kind} />}

@@ -526,3 +526,27 @@ test("S10: a card coming into view is never faded: its grey text keeps AA at eve
   });
   expect(faded).toBe(1);
 });
+
+test.describe("U4: rows of tabs", () => {
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
+    test("no arrows: the row swipes, and fades where it goes on", async ({ page }) => {
+      await ready(page, "/");
+      await expect(page.locator("[data-tabs-go]:visible")).toHaveCount(0);
+      const fade = await page.locator("[data-tabs] > ul").evaluate((u) => getComputedStyle(u).maskImage);
+      expect(fade).toContain("gradient");
+    });
+  });
+  test("with a mouse, an arrow never covers a tab's words", async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 800 });
+    await ready(page, "/");
+    const arrow = page.locator('[data-tabs] [data-tabs-go="1"]');
+    test.skip(!(await arrow.isVisible()), "every tab fits at this width");
+    const covered = await page.evaluate(() => {
+      const go = document.querySelector('[data-tabs] [data-tabs-go="1"]')?.getBoundingClientRect();
+      const row = (document.querySelector("[data-tabs] > ul") as HTMLElement).getBoundingClientRect();
+      return go ? row.right - go.left : 0;
+    });
+    expect(covered, "px of tabs under the arrow").toBeLessThanOrEqual(0.5);
+  });
+});

@@ -188,7 +188,7 @@
 }
 
 /* A section's row one slides through (components/parts.tsx Rail): its arrows, shown where there is more. */
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .rail-go:not([hidden]) {
     display: grid;
   }
@@ -555,8 +555,19 @@ form[aria-busy="true"] .search-spin {
     transparent
   );
 }
-.tabs-go:not([hidden]) {
-  display: grid;
+/* U4: arrows only for a pointer that can hover; a touch screen swipes, with the fade at the edge. While an arrow
+   shows, the row keeps its width clear, so no tab is ever under it. */
+@media (hover: hover) and (pointer: fine) {
+  .tabs-go:not([hidden]) {
+    display: grid;
+  }
+  /* Margin, not padding: padding in a scrolling row is only room at its end, and tabs would still pass under. */
+  [data-tabs][data-after] > ul {
+    margin-inline-end: 2.75rem;
+  }
+  [data-tabs][data-before] > ul {
+    margin-inline-start: 2.75rem;
+  }
 }
 .tabs-go {
   background: linear-gradient(to left, var(--color-bg) 55%, transparent);

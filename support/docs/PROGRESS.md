@@ -2,31 +2,49 @@
 
 Source of truth for what to build: [SPEC.md](SPEC.md). Two-tier acceptance: **LOCAL** (proven in CI or against stand-ins) closes a milestone; **STAGING** (real cloud and vendors) is tracked and never claimed unobserved. What needs a person: [human-actions.md](runbooks/human-actions.md).
 
+**Repository:** [imanichizenga/media-app](https://github.com/imanichizenga/media-app) is the one canonical repository
+(decided 2026-11-30). akilainnocenttesting/media-app and gitlab.com/AkilaInnocent/media-app are copies to archive or
+mirror (human-actions R4).
+
+**Main is red**: every CI run on main since 2026-11-26 (45767605135, 46003450580, 46133067874, 46140878261; the last green was 45389575417 on 2026-11-24). Stop-the-line: nothing else merges until it is green three runs
+in a row and Soak passes 10 of 10 on each device. The fixes are on `final/p0-green` (below), waiting for R1: this
+Codespace cannot push to the canonical repository.
+
 | Milestone | LOCAL | STAGING |
 |---|---|---|
-| **M0 Foundation** | Done | Blocked: no AWS environment |
-| **M0-CLOSE** | Done, pull request 7 (merged) | Blocked: no AWS environment |
-| **M1 Content core** | Done, pull request 8 (merged) | Blocked: no AWS environment |
-| **M2-DESIGN** | Approved with changes D1 to D7 on 2026-11-24 (see Human decisions) | n/a |
-| **M2-THEMES** | Done, pull request 9 (merged 2026-11-24). Themes **approved (G2) 2026-11-24** | n/a |
-| **M3 Mobile app** | Done, pull request 11 (merged 2026-11-26). **G2: approved with changes** 2026-11-25. Measured on the **emulator, not a phone** (`fix/android-emulator`, 2026-11-26): cold start to cached news 1242 ms median (901 to 1810 over 7 runs), feed build p90 1.8 ms, raster p90 19 ms (software GPU). **G3 on a real phone still open** | Needs C1, D1, G3 |
-| **M3.1 Mobile polish** | Done (ADR-0044), merged with pull request 11: every test G2 asked for, platform goldens, gallery `m3-1.zip` | n/a |
-| **M2 Website** | Done on `m2-website` (ADR-0045 to 0047), 2026-11-26: 58 website E2E tests in CI (`e2e-web`), all green locally; strict CSP without a nonce; Lighthouse every score 100, LCP 1.52 to 1.70 s; inside navigation with a red loading bar, no reloads; gallery `m2.zip` (214 screens). PR open; merges after **G2** on the M3.2 and M2 galleries | Needs A1 to A3, A8: Rich Results Test, real CDN purge, Search Console, ECS deploy |
-| **M4 Identity & engagement** | In progress on `search` (ADR-0050), 2026-11-27: backend (Beem, Google, Apple providers with Test buttons; SMS codes with fraud limits; rotating tokens; likes, saves, comments, follows; views and readers), website (sign-in sheet, engagement, account) and seeded readers done and tested. App, 2026-11-27: sign-in by phone and SMS code, likes, comments, readers, account; `account_test.dart` (sign-in resumes the like, wrong code, SMS off, refused like goes back). Still to do: Google and Apple buttons in the app (their SDK packages), web challenge and app attestation before SMS, 5k likes/s load test | Needs real Beem, Google, Apple settings (runbooks/reader-sign-in.md) |
-| M5 to M11 | Not started | Not started |
+| **M0 Foundation**, **M0-CLOSE**, **M1 Content core** | Done, merged (pull requests 7, 8) | Blocked: no AWS environment (A1 to A3) |
+| **M2-DESIGN**, **M2-THEMES** | Done, merged (pull request 9). Design approved with changes D1 to D7; themes approved (G2) 2026-11-24 | n/a |
+| **M3 Mobile app**, **M3.1**, **M3.2** | Done, merged (pull request 11, then M3.2 on main). G2 approved with changes 2026-11-25. Measured on the **emulator, not a phone**: cold start to cached news 1242 ms median (901 to 1810 over 7 runs), feed build p90 1.8 ms, raster p90 19 ms (software GPU). **G3 on a real phone still open** | Needs C1, D1, G3 |
+| **M2 Website** | Done, merged (ADR-0045 to 0047): 58 website E2E tests (`e2e-web`), strict CSP without a nonce, Lighthouse 100 at the **40-post** seed (LCP 1.52 to 1.70 s). **Not yet measured at the 300-post seed** (final step, S9). The M2 gallery waits for G2 | Needs A1 to A3, A8, D5, D6 |
+| **Search** (ADR-0049) | On main: API, OpenSearch with a Postgres fallback, the website's page, the app's field. Still to do: Terraform for the domain, the million-story load test | Needs A1 |
+| **M4 Identity & engagement** (ADR-0050) | **In progress, on main** (4bd35f1): Beem, Google and Apple providers with Test buttons; SMS codes with an allowed-country list, per-phone, per-IP, per-prefix and hourly-budget limits (fail closed); rotating tokens; likes, saves, comments, follows; views and readers; the website's sign-in sheet and account; the app's phone sign-in, likes, comments, account. Still to do: web challenge and app attestation before any SMS, Google and Apple in the app, Apple token revocation, the abuse load test, the 5k likes/s test | Needs B1 to B3, C2, C5, D3, D4, F3 |
+| **Subscriptions** (ADR-0052) | **In progress, on main** (8e6a1ea): Snippe behind the provider interface, plans, paywall. Still to do: the final step's §4 list (signed idempotent webhooks with replay protection proven, reconciliation, refunds, receipts, no paid content from a cache) | Needs a Snippe account |
+| **Push** | **In progress, on main** (e07bb41): web push and notices, PWA. Still to do: FCM Test button, preferences, quiet hours, caps, invalid-token cleanup | Needs D2, C3 |
+| M5 to M11 | Not started (M11's subset is the final step's §5) | Not started |
 
 ## Next session starts here
 
-1. **M2 is done on `m2-website`; M3.2 on `m3-2`.** **Do not start M4** until the human approves the M3.2 and M2 galleries (G2). Then M4 Identity & engagement as a vertical slice (plan in the hand-off and the M2 pull request).
-2. The toolchain lives in `/tmp/toolchain`, which is emptied when the Codespace stops. `support/scripts/mobile-toolchain.sh` makes it again in a minute. **All source is in `/workspaces` and pushed**; only SDKs, caches and builds are in `/tmp`.
-3. Website checks: build admin (both proxy targets), then `WEB_LOCAL=1 API_PROXY_TARGET=http://127.0.0.1:8010 pnpm --filter @news/web... build`, then `pnpm --filter @news/e2e web`. Gallery: `SCREENS=m2 pnpm --filter @news/e2e web`, then `node contact-sheet.mjs m2` in `support/tests/e2e`.
-4. Contract migration `site_config/0003`: delete the old `identity` row. Ship it in the release **after** this one.
-5. Commands: `docker compose --profile storage up -d --wait`, then the checks in [README](../../README.md#check). E2E needs FFmpeg and the storage profile, and its seeding takes minutes. Build admin with **both** `API_PROXY_TARGET` and `REALTIME_PROXY_TARGET` immediately before e2e: `turbo run test` rebuilds it without them. Backend tests share one Redis: never run them in parallel.
-6. Open risks:
-   - **Never run against real AWS:** MediaConvert, GuardDuty, CloudFront purge, every IAM and bucket policy, and the load balancer rule for `/theme/*`. Plan-tested only.
-   - **Main went red after PR 11 (2026-11-26) and was stopped.** Root cause, from cores and logs ([ADR-0048](adr/0048-device-tests.md)): the emulator's software GPU (SwiftShader on the host) crashes under Impeller, in 19 runs of every Impeller configuration tried and in 0 of 7 with Skia. Not the app, not memory. The emulator job now runs Skia; cold starts and iOS run Impeller. No step retries a test.
-   - `uv` could not reach PyPI from this Codespace on 2026-11-24 (`curl` could). `UV_OFFLINE=1` works with the lockfile.
-7. Waiting for a person: an AWS environment (A1 to A3); a dedicated test bucket (A8); a native Swahili editor (G1, 1007 strings); the real name and logos (G6).
+1. **Main green first** (final step §1). Branch `final/p0-green`, ahead of main:
+   - `except A, B:` parenthesized; ruff targets py313, so the formatter keeps the parentheses and reports the 3.14-only
+     form as a syntax error. Repository Python runs through `support/scripts/py` (uv, `/.python-version`).
+   - The Flutter version is read from the repository root and fails loudly if empty; golden diffs upload by file name.
+   - Stale `router.g.dart` and `app_config.g.dart` regenerated; `mobile-android` seeds 10 pictures (R4 unchanged).
+   - bandit B104 (this, not `verify-otel.sh`, was the `api` job's failing step in run 46140878261; verify-otel passed
+     there and 3 of 3 times locally).
+   - gitleaks: 8 findings, none real ([security log](security/log.md)).
+   - Admin dashboard CLS: fixed-shape panels.
+   - `fix/android-emulator` merged (ADR-0048, Soak, `mobile-devices`); the iOS hang root-caused and fixed (ADR-0048
+     addendum).
+   - Proven locally 2026-11-30: 455 app tests, all backend tests (88.36 %), verify-otel 3 of 3, lint, typecheck, web unit
+     tests, gitleaks clean. **Not yet proven in CI** (R1).
+2. Then: Soak 10 of 10 on each device, three green runs on main, run links here. Then §2 SEO, §3 UI, §4 M4 safety, §5.
+3. The toolchain lives in `/tmp/toolchain` (`support/scripts/mobile-toolchain.sh` makes it again). If `uv` cannot reach
+   PyPI from a Codespace, IPv6 is the cause (curl -6 fails, curl -4 works): add PyPI's IPv4 addresses to /etc/hosts.
+4. Website checks: build admin (both proxy targets), then `WEB_LOCAL=1 API_PROXY_TARGET=http://127.0.0.1:8010 pnpm --filter @news/web... build`, then `pnpm --filter @news/e2e web`. Admin and website E2E share the `news_e2e` database and Redis: run them one after the other, never beside the backend tests.
+5. Contract migration `site_config/0003` (delete the old `identity` row): scheduled for the release **after** launch.
+6. Open risks: **never run against real AWS** (MediaConvert, GuardDuty, CloudFront purge, IAM and bucket policies, the
+   `/theme/*` rule are plan-tested only).
+7. Waiting for a person: R1 to R5 (the repository), A1 to A3, A8, G1 (1556 strings), G2 (galleries), G3, G5, G6.
 
 ## Human decisions
 

@@ -17,6 +17,20 @@ Lead times marked † come from user reports or other vendors' guides, not from 
 | D1 ⏳ | Google Play Console, as an organisation | Days, after C0† | M3, M4 |
 | A1 | AWS accounts and domain | Hours; af-south-1 is opt-in | M0 STAGING onward |
 
+## R. The repository (blocks "main green", 2026-11-30)
+
+**imanichizenga/media-app is the one canonical repository** (decided 2026-11-30). Only its owner can change the settings
+below. Checked from here on 2026-11-30: Actions runs; Dependabot runs (version updates on main, 02:36 that day);
+`main` is **not protected** (no branch protection, no ruleset).
+
+| # | What | Where | Why | Proven by |
+|---|---|---|---|---|
+| R1 | Let the developer's environment push branches and open pull requests here. The Codespace's token is scoped to akilainnocenttesting/media-app only, so `git push` and `gh pr create` are refused (403). Either open the Codespace from this repository, or sign in there with `gh auth login` as an account with write access | GitHub → the Codespace, or `gh auth login` | The fixes for main (branch `final/p0-green`) cannot reach CI | `git push canonical final/p0-green` succeeds |
+| R2 | **A4**: the ruleset `main stays green` (steps under A4 below) | Settings → Rules | A red pull request must not merge | A red PR shows "Merging is blocked" |
+| R3 | Look at Settings → Billing → Actions: two runs on 2026-11-30 (46366752374, 46342197005) failed in 2 s with no steps and no log, which is what a spending limit or a disabled runner looks like | Settings → Billing / Actions | A job that never starts is red without a cause in the code | A new run of pull request 14 starts its jobs |
+| R4 | Decide what becomes of the copies: archive **akilainnocenttesting/media-app** (created 2026-11-30, one commit "ui" ahead, which is now in `final/p0-green`), and archive or mirror **gitlab.com/AkilaInnocent/media-app** (the Codespace's `origin` fetches from it) | Each repository's settings | One repository, one truth | Only one repository accepts pushes |
+| R5 | Pull request **14** (`codespace-psychic-halibut-…`, 3 commits by the owner, 135 files: drawers, the bell, app in English first) is not on main, and its CI never ran (see R3). Rebase it on main once main is green, or say it may be closed | Pull request 14 | Unmerged product work | Merged and green, or closed by the owner |
+
 ## A. AWS and domains (M0)
 
 | # | What | Where | Why | Proven by |
@@ -77,6 +91,7 @@ recorded in PROGRESS.md.
 | D3 | OAuth consent screen and client IDs: web, Android (upload **and** Play signing SHA-256), iOS | Google Cloud console | Sign in with Google | **Google Sign-In** → Test |
 | D4 | Play Integrity API linked; app hash for SMS Retriever from the Play signing key | Play Console | OTP autofill, attestation | OTP fills by itself on a device |
 | D5 | Search Console property; News publisher details | search.google.com/search-console | M2 SEO | Sitemap accepted, Rich Results Test |
+| D6 | **Google News Publisher Center**: register the publication (name, logo, sections, the website's URL); requires D5's verified property | publishercenter.google.com | Google News surfaces | The publication shows as published in Publisher Center |
 
 ## E. Meta (M10)
 

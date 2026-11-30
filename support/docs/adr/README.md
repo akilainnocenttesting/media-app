@@ -51,3 +51,4 @@
 - [0049](0049-search.md) Search
 - [0050](0050-readers-accounts-and-engagement.md) Readers' accounts and engagement
 - [0052](0052-subscriptions.md) Subscriptions: stories for subscribers, plans and Snippe
+- [0053](0053-site-icons.md) The site's icons come from the brand in the database

@@ -42,7 +42,7 @@ export const site = {
     symbol: { width: 512, height: 512, svg: "", png: { "1x": "/theme/s.png", "3x": "/theme/s3.png" } },
   },
   localization: { default_locale: "sw", timezone: "Africa/Dar_es_Salaam" },
-  theme: { hash: "abc" },
+  theme: { hash: "abc", color: "#b5121b" },
   seo: { google_verification: "", bing_verification: "", indexnow_key: "", same_as: ["https://x.com/mfano"] },
   apps: { android: "", ios: "" },
 } as unknown as Site;

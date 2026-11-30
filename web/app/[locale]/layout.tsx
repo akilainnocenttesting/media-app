@@ -7,6 +7,7 @@ import { site as readSite } from "@/lib/api";
 import { words } from "@/lib/i18n";
 import { at, isLocale } from "@/lib/locale";
 import "../globals.css";
+import { links as icons } from "@/lib/icons";
 
 export async function generateViewport(): Promise<Viewport> {
   const { theme } = await readSite();
@@ -42,7 +43,9 @@ export default async function Layout({
         {/* Content-hashed and immutable: the published theme, before first paint (ADR-0032). */}
         <link rel="stylesheet" href={site.theme.css} data-brand-theme="" />
         <link rel="manifest" href={`/theme/manifest-${locale}.webmanifest`} />
-        {site.identity.symbol && <link rel="icon" href={site.identity.symbol.png["1x"]} />}
+        {icons(site).map((l) => (
+          <link key={l.href} rel={l.rel} href={l.href} sizes={l.sizes} type={l.type} />
+        ))}
         {ios && <meta name="apple-itunes-app" content={`app-id=${ios}`} />}
       </head>
       <body>

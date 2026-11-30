@@ -219,6 +219,46 @@ test("share images, in the published theme", async ({ request }) => {
   expect((await request.get("/og/sw/..%2f..%2fetc.png")).status()).toBe(404);
 });
 
+test("S1: the icons every page names are there, of the right type, from the brand", async ({
+  page,
+  request,
+}) => {
+  const all = await places("sw");
+  const named = new Set<string>();
+  for (const [name, path] of Object.entries(all)) {
+    if (!path) continue;
+    const html = await (await request.get(path)).text();
+    const tags = head(
+      html.slice(0, html.indexOf("</head>")),
+      /<link (rel="(?:icon|apple-touch-icon)"[^>]*)>/g,
+    );
+    expect(
+      tags.filter((t) => t.includes('rel="apple-touch-icon"')),
+      name,
+    ).toHaveLength(1);
+    expect(tags.length, name).toBe(6);
+    for (const t of tags) named.add(/href="([^"]+)"/.exec(t)?.[1] ?? "");
+  }
+  for (const href of [...named, "/favicon.ico", "/apple-touch-icon.png"]) {
+    const res = await request.get(href);
+    expect(res.status(), href).toBe(200);
+    const type = href.endsWith(".ico") ? "image/x-icon" : "image/png";
+    expect(res.headers()["content-type"], href).toBe(type);
+    const body = await res.body();
+    if (type === "image/png") {
+      const size = Number(/icon-(\d+)\.png$/.exec(href)?.[1] ?? 180); // apple-touch-icon: 180
+      expect([body.readUInt32BE(16), body.readUInt32BE(20)], href).toEqual([size, size]);
+    } else expect(body.readUInt16LE(4), "images in the .ico").toBe(3);
+  }
+  // No page asks for an icon that is not there (Lighthouse: errors in the console = 0).
+  const missing: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() === 404 && /icon|favicon/.test(r.url())) missing.push(r.url());
+  });
+  for (const path of Object.values(all)) if (path) await ready(page, path);
+  expect(missing).toEqual([]);
+});
+
 test("old addresses move for good: 301, once", async ({ request }) => {
   const { article, category } = await places("sw");
   const slug = article?.split("/").pop();

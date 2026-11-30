@@ -24,3 +24,11 @@ export const index = (maps: { loc: string; modified?: string }[]) =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="${XMLNS}">\n${maps
     .map((m) => `<sitemap>${el("loc", m.loc)}${el("lastmod", m.modified)}</sitemap>`)
     .join("\n")}\n</sitemapindex>\n`;
+/** The latest of these times as it was given (offsets compared, not text), or undefined when there is none. */
+export const newest = (times: (string | null | undefined)[]): string | undefined =>
+  times
+    .filter((t): t is string => !!t && !Number.isNaN(Date.parse(t)))
+    .reduce<string | undefined>(
+      (a, b) => (a === undefined || Date.parse(b) > Date.parse(a) ? b : a),
+      undefined,
+    );

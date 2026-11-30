@@ -169,6 +169,10 @@ jobs:
         with: { persist-credentials: false }
       - name: Watch the runner (memory every 5 s)
         run: ../support/scripts/ci-watch.sh start "$EVIDENCE"
+      # A first boot keeps the simulator busy for many minutes (data migration, indexing). Started now, that work
+      # overlaps the build below instead of the app's launch, where it starved the log the tool reads (ADR-0048).
+      - name: Boot the simulator now
+        run: ../support/scripts/mobile-simulator.sh boot
       - id: flutter
         working-directory: .
         run: |

@@ -77,3 +77,23 @@ is the default and the measure that matters is G3's.
   in a row of each with no failure.
 - The emulator is configured in one place, `support/scripts/android-emulator.sh`, not by a third-party action.
 - `required` fails if a job of CI is not in its list (`ci-required.py`), so a device job cannot fail unnoticed.
+
+## Addendum 2026-11-30: the iOS simulator that never attached
+
+**Evidence** (Soak run 45832577506, `ios-evidence-10`, the one failure in ten): the app was built, installed and
+launched (Runner pid 48211, logging from 14:38:03), and the tool waited 18 min 42 s at "Waiting for VM Service port"
+until the job's bound stopped it. "The log reader failed unexpectedly" is printed **because** the reader was killed;
+it is the symptom, not the cause. While the tool waited, the runner's load was 505 to 690 on 3 CPUs, the busiest
+processes were the simulator runtime, `diagnosticd` (25 %) and `log` (15 %), and the simulator, cold-booted in the same
+job, was still logging its first-boot work at about 900 lines a minute. `flutter test` finds the VM service address
+in the simulator's log; the log pipeline was starved, so the line never came. Main's run 46140878261 shows the same
+hang first, then, on the retry, two tests that needed the recorded API (`app-config`: forced update, theme) failing
+while every test served from the cache passed: the same overloaded machine.
+
+**Decision.**
+- The simulator boots at the start of the job, so its first boot overlaps the release build, not the launch.
+- Before the tests, `mobile-simulator.sh` waits (at most 300 s) for the load to fall below twice the CPUs, and writes
+  how long it waited to `simulator.txt`.
+- `ci-watch.sh` no longer runs a live `log stream` on macOS: matching every message made `diagnosticd` render every
+  line, which loaded the very daemon that failed. The jetsam lines are read once, after the tests.
+- Still no retry. Proof is ten Soak runs in a row with no failure.

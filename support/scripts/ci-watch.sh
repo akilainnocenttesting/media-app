@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What the runner was doing while a device test ran: every 5 s the load, memory, and the processes using the most CPU
-# and memory; and the kernel's own log (the OOM killer writes there). Evidence for a job that loses its emulator or
+# and memory; and the kernel's own log (the OOM killer writes there; on macOS read once at stop). Evidence for a job that loses its emulator or
 # simulator. A sample that comes late (the sleep is 5 s) shows the whole machine stalled, not one process.
 #   support/scripts/ci-watch.sh start DIR      in the background until stop
 #   support/scripts/ci-watch.sh stop DIR       stops, and writes the peak and every OOM line to DIR/watch.md
@@ -24,16 +24,20 @@ case "$cmd" in
       sudo dmesg -c > /dev/null 2>&1 || true
       nohup sudo dmesg -w -T > "$dir/dmesg.log" 2>&1 &
       echo $! > "$dir/.dmesg.pid"
-    else
-      nohup log stream --style compact --predicate 'eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus"' \
-        > "$dir/dmesg.log" 2>&1 &
-      echo $! > "$dir/.dmesg.pid"
     fi
+    # Not on macOS: a live `log stream` matching on every message makes diagnosticd render every line on the machine,
+    # and diagnosticd is what carries the app's VM service address to `flutter test`. Watching it starved it (ADR-0048,
+    # 2026-11-30). The same lines are read once, after the tests, by `stop`.
     ;;
   stop)
     for f in "$dir"/.watch.pid "$dir"/.dmesg.pid; do
       [ -e "$f" ] && { sudo kill "$(cat "$f")" 2> /dev/null || kill "$(cat "$f")" 2> /dev/null || true; rm -f "$f"; }
     done
+    if [ "$(uname)" = Darwin ]; then
+      perl -e 'alarm 120; exec @ARGV' log show --last 2h --style compact \
+        --predicate 'eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memorystatus"' \
+        > "$dir/dmesg.log" 2>&1 || true
+    fi
     {
       echo "### Runner memory"
       # free -m on Linux: "Mem: total used free shared buff/cache available"

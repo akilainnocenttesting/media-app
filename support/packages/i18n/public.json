@@ -344,7 +344,7 @@
     "Kivinjari hiki hakionyeshi arifa. Kwenye iPhone, weka tovuti kwenye skrini ya mwanzo kwanza.",
     "This browser can't show notifications. On an iPhone, add the site to the home screen first."
   ],
-  "storiesRail": ["Habari za sasa", "Stories now"],
+  "liveRail": ["Mubashara sasa", "Live now"],
   "seenStory": ["Umeshaiona", "Seen"],
   "searchOpen": ["Tafuta habari", "Search the news"],
   "profileTitle": ["Wasifu wako", "Your profile"],

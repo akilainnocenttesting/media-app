@@ -508,7 +508,7 @@ export function LiveRail({ cards, env, title }: { cards?: CardData[]; env: NewsE
             key={card.id}
             data-story={card.path}
             data-live=""
-            className="story group relative w-[4.25rem] shrink-0 text-center"
+            className="story group relative w-20 shrink-0 text-center"
           >
             <span className="story-ring live relative mx-auto block size-14 rounded-full">
               <span className="block size-full overflow-hidden rounded-full border-[3px] border-bg bg-surface-sunken">
@@ -536,8 +536,9 @@ export function LiveRail({ cards, env, title }: { cards?: CardData[]; env: NewsE
                 {env.t.live.toUpperCase()}
               </span>
             </span>
-            {/* Two lines (R3): the editor's rail title, or the headline cut between words by the server. */}
-            <span className="rail-title mt-1 block text-[0.75rem] leading-[1.15]">
+            {/* Two lines (R3, U3): the editor's rail title, or the headline cut between words by the server to 24
+                characters, which two lines of this cell hold whole; the clamp is only a net. */}
+            <span className="rail-title mt-1 line-clamp-2 text-[0.75rem] leading-[1.15]">
               <a href={card.path} className="after:absolute after:inset-0">
                 <span className="sr-only">{`${env.t.live}: ${card.headline}`}</span>
                 <span aria-hidden>{card.rail_title || card.headline}</span>

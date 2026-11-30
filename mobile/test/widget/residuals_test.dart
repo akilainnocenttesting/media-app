@@ -134,6 +134,23 @@ void main() {
     expect(ids.toSet().length, ids.length);
   });
 
+  // U7. A section with no picture yet: the brand's tint and its own sign, large, never a blank box.
+  testWidgets('a section without a picture has a designed tile', (t) async {
+    final p = await start(t);
+    await p.go('/search');
+    final bare = find.byWidgetPredicate(
+      (w) => w is CategoryTile && w.item != null && w.image == null,
+    );
+    expect(bare, findsWidgets, reason: 'the seed has a section with no picture');
+    final colors = t.element(bare.first).colors;
+    final ground = find.descendant(of: bare.first, matching: find.byType(ColoredBox));
+    expect(t.widget<ColoredBox>(ground.first).color, colors.brandSoft);
+    final signs = t.widgetList<NewsIcon>(
+      find.descendant(of: bare.first, matching: find.byType(NewsIcon)),
+    );
+    expect(signs.map((x) => x.size), contains(112));
+  });
+
   // R5. Android's bar: the brand on its icon and a soft pill; labels in ink; enough contrast in every theme.
   double contrast(Color a, Color b) {
     final (x, y) = (a.computeLuminance(), b.computeLuminance());

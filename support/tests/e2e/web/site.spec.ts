@@ -489,3 +489,40 @@ for (const locale of ["sw", "en"] as const)
       true,
     );
   });
+
+test("U7: every section tile has its picture or the designed fallback, never a blank box", async ({
+  page,
+}) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const { search } = await places("sw");
+    await ready(page, search ?? "/search");
+    const tiles = page.locator('main a.group.h-32[href^="/"]');
+    expect(await tiles.count()).toBeGreaterThan(4);
+    for (const tile of await tiles.all()) {
+      const dressed = await tile.evaluate((a) => !!a.querySelector("img, [data-fallback] svg"));
+      expect(dressed, `${await tile.getAttribute("href")} (${scheme})`).toBe(true);
+    }
+  }
+});
+
+test("S10: a card coming into view is never faded: its grey text keeps AA at every frame", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await ready(page, "/");
+  // A card whose top is just inside the bottom of the screen: the moment the entrance animation is half done.
+  const faded = await page.evaluate(async () => {
+    const card = [...document.querySelectorAll<HTMLElement>('main [data-card]:not([data-card="lead"])')].find(
+      (c) => c.getBoundingClientRect().top > innerHeight,
+    );
+    if (!card) return "no card below the first screen";
+    scrollBy(0, card.getBoundingClientRect().top - innerHeight + 40);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let opacity = 1;
+    for (let el: HTMLElement | null = card.querySelector("time"); el; el = el.parentElement)
+      opacity *= Number(getComputedStyle(el).opacity);
+    return opacity;
+  });
+  expect(faded).toBe(1);
+});

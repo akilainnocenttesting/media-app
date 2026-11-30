@@ -931,7 +931,7 @@ class StringsEn extends Strings {
       'This browser can\'t show notifications. On an iPhone, add the site to the home screen first.';
 
   @override
-  String get storiesRail => 'Stories now';
+  String get liveRail => 'Live now';
 
   @override
   String get seenStory => 'Seen';

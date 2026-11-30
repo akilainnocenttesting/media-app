@@ -56,7 +56,8 @@ function answer(url) {
 // Every request, its answer and how long it took: the evidence of a run (mobile-device.yml keeps it).
 // Each line: seconds since start, the wall clock (UTC), and the client's port to match the app's NET lines.
 const started = Date.now();
-const stamp = (t = Date.now()) => `${((t - started) / 1000).toFixed(1)}s ${new Date(t).toISOString().slice(11, 23)}`;
+const stamp = (t = Date.now()) =>
+  `${((t - started) / 1000).toFixed(1)}s ${new Date(t).toISOString().slice(11, 23)}`;
 const server = createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   const at = Date.now();

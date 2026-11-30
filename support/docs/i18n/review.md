@@ -286,7 +286,7 @@ The Swahili in this product was written by a machine and is **not final**. A nat
 | 1e63e8f5bb93 | notifyOff | Arifa zimezimwa. | Notifications are off. |
 | ae90aff74c63 | notifyBlocked | Arifa zimezuiwa kwenye kivinjari hiki. Ziruhusu kwenye mipangilio ya tovuti. | Notifications are blocked in this browser. Allow them in the site's settings. |
 | f16111cd393e | notifyUnsupported | Kivinjari hiki hakionyeshi arifa. Kwenye iPhone, weka tovuti kwenye skrini ya mwanzo kwanza. | This browser can't show notifications. On an iPhone, add the site to the home screen first. |
-| 2a8563be9eb3 | storiesRail | Habari za sasa | Stories now |
+| 58f425d10680 | liveRail | Mubashara sasa | Live now |
 | 97074244bb32 | seenStory | Umeshaiona | Seen |
 | 2b348fde2636 | searchOpen | Tafuta habari | Search the news |
 | 5b11d6daef06 | profileTitle | Wasifu wako | Your profile |

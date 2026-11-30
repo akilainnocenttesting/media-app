@@ -107,13 +107,13 @@
    Where the browser can tie an animation to the scroll (no script, no work on the main thread), a story rises into
    place as it comes into view. What is already on the first screen is at its end state from the start, so the
    largest paint is never delayed; where the browser cannot, or the reader asked for less motion, nothing moves. */
+/* Movement only, never opacity: a card entering at the bottom of the screen is mid-animation, and a fade there
+   drew its grey meta text at 66 % (#848689 on white, 3.65:1; S10). Text keeps its token's contrast at every frame. */
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(1.5rem) scale(0.985);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }

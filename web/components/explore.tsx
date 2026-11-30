@@ -31,6 +31,16 @@ function Tile({ n, face, view }: { n?: Nav; face?: Face; view: NewsEnv }) {
   if (!n) return <span aria-hidden className="bone block! h-32 w-full" />;
   return (
     <a href={n.path} className="group relative block h-32 overflow-hidden rounded-md bg-surface-sunken">
+      {/* U7: no picture for this section yet: the brand's tint and the section's own sign, never a blank box. */}
+      {!face && (
+        <span aria-hidden data-fallback="" className="absolute inset-0 overflow-hidden bg-brand-soft">
+          <Sign
+            size={112}
+            strokeWidth={1.25}
+            className="absolute -top-4 -right-4 text-brand-text opacity-20"
+          />
+        </span>
+      )}
       {face && (
         <>
           <Picture
@@ -44,7 +54,7 @@ function Tile({ n, face, view }: { n?: Nav; face?: Face; view: NewsEnv }) {
         </>
       )}
       <span
-        className={`absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 text-title group-hover:underline ${face ? "text-white" : ""}`}
+        className={`absolute inset-x-0 bottom-0 flex items-center gap-2 p-3 text-title group-hover:underline ${face ? "text-white" : "text-text-primary"}`}
       >
         <Sign size={18} className="shrink-0" />
         <span className="min-w-0 truncate">{n.name}</span>

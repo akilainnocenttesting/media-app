@@ -942,7 +942,7 @@ class StringsSw extends Strings {
       'Kivinjari hiki hakionyeshi arifa. Kwenye iPhone, weka tovuti kwenye skrini ya mwanzo kwanza.';
 
   @override
-  String get storiesRail => 'Habari za sasa';
+  String get liveRail => 'Mubashara sasa';
 
   @override
   String get seenStory => 'Umeshaiona';

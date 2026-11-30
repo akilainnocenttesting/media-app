@@ -270,8 +270,21 @@ class CategoryTile extends StatelessWidget {
             if (image != null) ...[
               NewsPicture(image),
               const DecoratedBox(decoration: BoxDecoration(gradient: OverMedia.fade)),
-            ] else
-              ColoredBox(color: c.surfaceSunken),
+            ] else ...[
+              // U7: no picture for this section yet: the brand's tint and the section's own sign, never a blank box.
+              ColoredBox(color: c.brandSoft),
+              Positioned(
+                top: -16,
+                right: -16,
+                child: ExcludeSemantics(
+                  child: NewsIcon(
+                    categoryIcons[n.icon] ?? NewsIcons.newspaper,
+                    size: 112,
+                    color: c.brandText.withValues(alpha: 0.2),
+                  ),
+                ),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.all(NewsSpace.s4),
               child: Column(

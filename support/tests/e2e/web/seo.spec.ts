@@ -144,7 +144,7 @@ test("a browser runs the page under the policy without a single violation", asyn
   for (const path of ["/", article, video, live, "/en"]) if (path) await ready(page, path);
   // Moving inside the site parses a document through the Trusted Types policy.
   await ready(page, "/");
-  await page.locator("main a[href^='/']").first().click();
+  await page.locator("main a[href^='/']:visible").first().click();
   await page.waitForLoadState("networkidle");
   expect(refused).toEqual([]);
 });

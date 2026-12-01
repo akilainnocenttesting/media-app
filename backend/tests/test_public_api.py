@@ -130,10 +130,62 @@ def test_article_carries_everything_needed_to_render_it(editor, cat):
     body = get("articles/kichwa-sw").json()
     used = body["body"]["blocks"][1]["asset"]
     assert body["assets"][used]["kind"] == "image"
-    assert [b["slug"] for b in body["breadcrumbs"]] == ["habari"]
+    assert body["breadcrumbs"] == [
+        {"name": "Nyumbani", "path": "/"},
+        {"name": "Habari", "path": "/habari"},
+        {"name": "Siasa", "path": "/siasa"},
+        {"name": "Kichwa sw", "path": "/siasa/kichwa-sw"},
+    ]
     assert body["engagement"]["comments"] == "open"
     assert body["translations"] == [{"locale": "en", "path": "/en/siasa-en/kichwa-en"}]
     assert body["authors"][0]["path"] == f"/author/{editor.author.slug}"
+
+
+def test_breadcrumbs_lead_from_home_to_the_page_in_each_language(editor, cat):
+    """S3: Home → parent section → section → story, and Home → the tag, author or running story."""
+    full(editor, f.category("siasa", cat))
+    author = editor.author
+    en = get("articles/kichwa-en?locale=en").json()["breadcrumbs"]
+    assert en == [
+        {"name": "Home", "path": "/en"},
+        {"name": "habari en", "path": "/en/habari-en"},
+        {"name": "siasa en", "path": "/en/siasa-en"},
+        {"name": "Kichwa en", "path": "/en/siasa-en/kichwa-en"},
+    ]
+    root = published(editor, cat, "Juu")
+    assert [c["path"] for c in get(f"articles/{root.texts.get(locale='sw').slug}").json()["breadcrumbs"]] == [
+        "/",
+        "/habari",
+        f"/habari/{root.texts.get(locale='sw').slug}",
+    ]
+    assert get("categories/siasa").json()["breadcrumbs"] == [
+        {"name": "Nyumbani", "path": "/"},
+        {"name": "Habari", "path": "/habari"},
+        {"name": "Siasa", "path": "/siasa"},
+    ]
+    assert get("categories/habari-en?locale=en").json()["breadcrumbs"] == [
+        {"name": "Home", "path": "/en"},
+        {"name": "habari en", "path": "/en/habari-en"},
+    ]
+    assert get("tags/siasa?locale=en").json()["breadcrumbs"] == [
+        {"name": "Home", "path": "/en"},
+        {"name": "siasa en", "path": "/en/tag/siasa"},
+    ]
+    assert get("stories/uchaguzi").json()["breadcrumbs"] == [
+        {"name": "Nyumbani", "path": "/"},
+        {"name": "Uchaguzi", "path": "/story/uchaguzi"},
+    ]
+    assert get(f"authors/{author.slug}?locale=en").json()["breadcrumbs"] == [
+        {"name": "Home", "path": "/en"},
+        {"name": editor.display_name, "path": f"/en/author/{author.slug}"},
+    ]
+
+
+def test_an_article_published_before_s3_gets_the_whole_trail(editor, cat):
+    row = Publication.objects.get(post=full(editor, cat), locale="sw")
+    row.article = {**row.article, "breadcrumbs": []}
+    row.save()
+    assert [c["path"] for c in get("articles/kichwa-sw").json()["breadcrumbs"]] == ["/", "/habari", row.path]
 
 
 def test_related_links_point_only_at_public_pages(editor, cat):

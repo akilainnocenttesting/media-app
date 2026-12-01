@@ -98,10 +98,17 @@ class FakeApi implements HttpClientAdapter {
     if (path.endsWith('/types/video')) return page(d['videos'] as List<dynamic>);
     if (path.contains('/content/categories/')) return d['category'];
     if (path.contains('/content/authors/')) {
+      final author =
+          ((d['article'] as Map)['authors'] as List<dynamic>).first as Map<String, dynamic>;
       return {
         ...page((d['latest'] as List<dynamic>).take(6).toList()),
+        // Home → the journalist, as the API gives it (S3).
+        'breadcrumbs': [
+          ((d['article'] as Map)['breadcrumbs'] as List<dynamic>).first,
+          {'name': author['name'], 'path': author['path']},
+        ],
         'author': {
-          ...((d['article'] as Map)['authors'] as List<dynamic>).first as Map<String, dynamic>,
+          ...author,
           'bio': 'Anaripoti kuhusu jamii na utamaduni kutoka Mbeya kwa miaka kumi.',
           'expertise': ['Utamaduni', 'Elimu'],
           'links': ['https://example.org/mwandishi'],

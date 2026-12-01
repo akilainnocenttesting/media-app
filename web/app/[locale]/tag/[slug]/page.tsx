@@ -14,6 +14,7 @@ async function load({ params, searchParams }: Props) {
     path: found.tag.path,
     title: found.tag.name,
     found,
+    trail: found.breadcrumbs,
     page: await pageNumber(searchParams),
     cursor: paging.cursor,
     others: [{ locale: other, path: at(other, `/tag/${slug}`) }],

@@ -47,7 +47,7 @@ export async function VideoView({
       <JsonLd
         data={graph(
           breadcrumbs([
-            { name: site.identity.brand_name, path: at(locale, "/") },
+            { name: t("navHome"), path: at(locale, "/") },
             { name: t("videos"), path },
           ]),
           collection(here, pageTitle(locale, t("videos"), page), found, page),

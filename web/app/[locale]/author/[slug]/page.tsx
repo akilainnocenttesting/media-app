@@ -21,6 +21,7 @@ async function load({ params, searchParams }: Props) {
     title: a.name,
     text: a.bio,
     found,
+    trail: found.breadcrumbs,
     page: await pageNumber(searchParams),
     cursor: paging.cursor,
     lead: false,

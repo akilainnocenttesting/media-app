@@ -123,7 +123,7 @@ def full(reader: User, post_id: UUID, locale: str) -> dict[str, Any]:
     row = Publication.objects.filter(post_id=post_id, locale=locale).first()
     if row is None:
         raise NotFound("Not found")
-    article = selectors.current(row.article)
+    article = selectors.with_trail(selectors.current(row.article), locale)
     if article["premium"] and rules().enabled and active(reader) is None:
         raise DomainError("This story is for subscribers.", code="subscription_required", status=402)
     return {**article, "locked": False, "modified_at": row.modified_at.isoformat()}

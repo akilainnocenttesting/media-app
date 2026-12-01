@@ -11,6 +11,7 @@ Name | Type | Description | Notes
 **nextCursor** | **String** |  | 
 **results** | [**List&lt;Card&gt;**](Card.md) |  | 
 **author** | [**PublicAuthor**](PublicAuthor.md) |  | 
+**breadcrumbs** | [**List&lt;Crumb&gt;**](Crumb.md) |  | 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

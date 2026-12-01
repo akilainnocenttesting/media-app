@@ -872,7 +872,7 @@ export interface components {
             links: {
                 [key: string]: components["schemas"]["RelatedTarget"];
             };
-            breadcrumbs: components["schemas"]["PublicCategory"][];
+            breadcrumbs: components["schemas"]["Crumb"][];
             tags: components["schemas"]["PublicLabel"][];
             regions: components["schemas"]["PublicRegion"][];
             story: components["schemas"]["PublicStoryRef"] | null;
@@ -894,6 +894,7 @@ export interface components {
             next_cursor: string | null;
             results: components["schemas"]["Card"][];
             author: components["schemas"]["PublicAuthor"];
+            breadcrumbs: components["schemas"]["Crumb"][];
         };
         Bookmarked: {
             /** @description Openings; one device counts once in 30 minutes. */
@@ -947,6 +948,7 @@ export interface components {
             next_cursor: string | null;
             results: components["schemas"]["Card"][];
             category: components["schemas"]["PublicCategoryDetail"];
+            breadcrumbs: components["schemas"]["Crumb"][];
         };
         CategoryTranslation: {
             locale: string;
@@ -1021,6 +1023,10 @@ export interface components {
          * @enum {string}
          */
         CommentsEnum: "open" | "verified" | "premoderated" | "closed";
+        Crumb: {
+            name: string;
+            path: string;
+        };
         /**
          * @description * `sw` - sw
          *     * `en` - en
@@ -1604,6 +1610,7 @@ export interface components {
             next_cursor: string | null;
             results: components["schemas"]["Card"][];
             story: components["schemas"]["PublicStory"];
+            breadcrumbs: components["schemas"]["Crumb"][];
         };
         Suggest: {
             query: string;
@@ -1619,6 +1626,7 @@ export interface components {
             next_cursor: string | null;
             results: components["schemas"]["Card"][];
             tag: components["schemas"]["PublicLabel"];
+            breadcrumbs: components["schemas"]["Crumb"][];
         };
         /**
          * @description * `signature` - signature

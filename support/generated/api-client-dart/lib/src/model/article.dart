@@ -3,18 +3,19 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:news_api_client/src/model/public_category.dart';
-import 'package:news_api_client/src/model/public_seo.dart';
 import 'package:news_api_client/src/model/related_target.dart';
-import 'package:news_api_client/src/model/post_type_enum.dart';
 import 'package:news_api_client/src/model/public_policy.dart';
 import 'package:news_api_client/src/model/public_region.dart';
 import 'package:news_api_client/src/model/public_story_ref.dart';
+import 'package:news_api_client/src/model/public_video.dart';
+import 'package:news_api_client/src/model/public_label.dart';
+import 'package:news_api_client/src/model/crumb.dart';
+import 'package:news_api_client/src/model/public_category.dart';
+import 'package:news_api_client/src/model/public_seo.dart';
+import 'package:news_api_client/src/model/post_type_enum.dart';
 import 'package:news_api_client/src/model/translation.dart';
 import 'package:news_api_client/src/model/public_byline.dart';
 import 'package:news_api_client/src/model/public_image.dart';
-import 'package:news_api_client/src/model/public_video.dart';
-import 'package:news_api_client/src/model/public_label.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -183,7 +184,7 @@ class Article {
   final Map<String, RelatedTarget> links;
 
   @JsonKey(name: r'breadcrumbs', required: true, includeIfNull: false)
-  final List<PublicCategory> breadcrumbs;
+  final List<Crumb> breadcrumbs;
 
   @JsonKey(name: r'tags', required: true, includeIfNull: false)
   final List<PublicLabel> tags;

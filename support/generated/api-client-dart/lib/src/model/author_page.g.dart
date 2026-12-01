@@ -13,6 +13,8 @@ abstract class _$AuthorPageCWProxy {
 
   AuthorPage author(PublicAuthor author);
 
+  AuthorPage breadcrumbs(List<Crumb> breadcrumbs);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `AuthorPage(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -23,6 +25,7 @@ abstract class _$AuthorPageCWProxy {
     String? nextCursor,
     List<Card> results,
     PublicAuthor author,
+    List<Crumb> breadcrumbs,
   });
 }
 
@@ -42,6 +45,10 @@ class _$AuthorPageCWProxyImpl implements _$AuthorPageCWProxy {
   AuthorPage author(PublicAuthor author) => this(author: author);
 
   @override
+  AuthorPage breadcrumbs(List<Crumb> breadcrumbs) =>
+      this(breadcrumbs: breadcrumbs);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `AuthorPage(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -52,6 +59,7 @@ class _$AuthorPageCWProxyImpl implements _$AuthorPageCWProxy {
     Object? nextCursor = const $CopyWithPlaceholder(),
     Object? results = const $CopyWithPlaceholder(),
     Object? author = const $CopyWithPlaceholder(),
+    Object? breadcrumbs = const $CopyWithPlaceholder(),
   }) {
     return AuthorPage(
       nextCursor: nextCursor == const $CopyWithPlaceholder()
@@ -66,6 +74,10 @@ class _$AuthorPageCWProxyImpl implements _$AuthorPageCWProxy {
           ? _value.author
           // ignore: cast_nullable_to_non_nullable
           : author as PublicAuthor,
+      breadcrumbs: breadcrumbs == const $CopyWithPlaceholder()
+          ? _value.breadcrumbs
+          // ignore: cast_nullable_to_non_nullable
+          : breadcrumbs as List<Crumb>,
     );
   }
 }
@@ -80,32 +92,38 @@ extension $AuthorPageCopyWith on AuthorPage {
 // JsonSerializableGenerator
 // **************************************************************************
 
-AuthorPage _$AuthorPageFromJson(Map<String, dynamic> json) => $checkedCreate(
-  'AuthorPage',
-  json,
-  ($checkedConvert) {
-    $checkKeys(json, requiredKeys: const ['next_cursor', 'results', 'author']);
-    final val = AuthorPage(
-      nextCursor: $checkedConvert('next_cursor', (v) => v as String?),
-      results: $checkedConvert(
-        'results',
-        (v) => (v as List<dynamic>)
-            .map((e) => Card.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      ),
-      author: $checkedConvert(
-        'author',
-        (v) => PublicAuthor.fromJson(v as Map<String, dynamic>),
-      ),
-    );
-    return val;
-  },
-  fieldKeyMap: const {'nextCursor': 'next_cursor'},
-);
+AuthorPage _$AuthorPageFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('AuthorPage', json, ($checkedConvert) {
+      $checkKeys(
+        json,
+        requiredKeys: const ['next_cursor', 'results', 'author', 'breadcrumbs'],
+      );
+      final val = AuthorPage(
+        nextCursor: $checkedConvert('next_cursor', (v) => v as String?),
+        results: $checkedConvert(
+          'results',
+          (v) => (v as List<dynamic>)
+              .map((e) => Card.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        ),
+        author: $checkedConvert(
+          'author',
+          (v) => PublicAuthor.fromJson(v as Map<String, dynamic>),
+        ),
+        breadcrumbs: $checkedConvert(
+          'breadcrumbs',
+          (v) => (v as List<dynamic>)
+              .map((e) => Crumb.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        ),
+      );
+      return val;
+    }, fieldKeyMap: const {'nextCursor': 'next_cursor'});
 
 Map<String, dynamic> _$AuthorPageToJson(AuthorPage instance) =>
     <String, dynamic>{
       'next_cursor': instance.nextCursor,
       'results': instance.results.map((e) => e.toJson()).toList(),
       'author': instance.author.toJson(),
+      'breadcrumbs': instance.breadcrumbs.map((e) => e.toJson()).toList(),
     };

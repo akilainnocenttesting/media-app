@@ -96,16 +96,16 @@ class HomeView(PublicView):
             (str(Feed.TYPE), str(PostType.VIDEO), 16),
             (str(Feed.TYPE), str(PostType.YOUTUBE), 16),
             (str(Feed.TYPE), str(PostType.SHORT), 12),
-            # Enough for a row one slides through (web: components/parts.tsx Rail), 12, after the stories shown
+            # Enough for a row one slides through (web: parts.tsx Rail), 12, after the stories shown
             # above are taken out: as many as 5 + 12 + 8 of a section's newest may be there.
             *((str(Feed.CATEGORY), str(n.category.pk), 40) for n in roots),
         ]
         everything, videos, youtube, shorts, *sections = selectors.several(locale, wanted)
         # Shorts have their own strip and their own screen.
         river = [c for c in everything if c["type"] != PostType.SHORT]
-        # A story appears once on Home (U6), where it ranks highest: lead, then latest, then videos, then the
-        # sections in their order. Breaking news is the clients' to leave out: whether it still is depends on
-        # their clock.
+        # A story appears once on Home (U6), where it ranks highest: lead, then latest, then videos, then
+        # shorts, then the sections in their order. Breaking news is the clients' to leave out: whether it
+        # still is depends on their clock.
         seen: set[str] = set()
 
         def fresh(cards: list[dict[str, Any]], most: int) -> list[dict[str, Any]]:
@@ -116,6 +116,8 @@ class HomeView(PublicView):
         lead = fresh([c for c in river if c["image"] and not c["is_sensitive"]], 5)
         latest = fresh(river, 12)
         clips = fresh(sorted([*videos, *youtube], key=lambda c: c["published_at"], reverse=True), 8)
+        # Fupi too: a short in its strip is not in a section's row again.
+        vertical = fresh(shorts, 12)
         rows = [(n, fresh(found, 12)) for n, found in zip(roots, sections, strict=True)]
         return self.cached(
             {
@@ -124,7 +126,7 @@ class HomeView(PublicView):
                 "lead": lead,
                 "latest": latest,
                 "videos": clips,
-                "shorts": shorts,
+                "shorts": vertical,
                 "sections": [{"category": _brief(n, locale), "results": found} for n, found in rows if found],
             },
             ["latest", "navigation"],
@@ -185,6 +187,7 @@ class CategoryFeedView(_FeedView):
         if node is None:
             raise NotFound("Not found")
         c, text = node.category, node.texts[locale]
+        parents = [_brief(nodes[a], locale) for a in c.ancestors]
         children = [n for n in nodes.values() if n.category.parent_id == c.pk and locale in n.texts]
         return self.feed(
             request,
@@ -197,7 +200,7 @@ class CategoryFeedView(_FeedView):
                 "description": text.description,
                 "seo_title": text.seo_title or text.name,
                 "seo_description": text.seo_description or text.description,
-                "parents": [_brief(nodes[a], locale) for a in c.ancestors],
+                "parents": parents,
                 "children": [_brief(n, locale) for n in children],
                 "translations": [
                     {"locale": loc, "path": paths.category_path(loc, t.slug)}
@@ -205,6 +208,11 @@ class CategoryFeedView(_FeedView):
                     if loc != locale
                 ],
             },
+            breadcrumbs=selectors.trail(
+                locale,
+                *(selectors.crumb(p["name"], p["path"]) for p in parents),
+                selectors.crumb(text.name, paths.category_path(locale, node.slug(locale))),
+            ),
         )
 
 
@@ -217,16 +225,18 @@ class TagFeedView(_FeedView):
         row = Tag.objects.filter(slug=slug, merged_into=None).first()
         if row is None:
             raise NotFound("Not found")
+        tag: dict[str, Any] = {
+            "slug": slug,
+            "name": row.name_en if locale == "en" else row.name_sw,
+            "path": paths.tag_path(locale, slug),
+        }
         return self.feed(
             request,
             Feed.TAG,
             str(row.pk),
             [f"tag-{slug}"],
-            tag={
-                "slug": slug,
-                "name": row.name_en if locale == "en" else row.name_sw,
-                "path": paths.tag_path(locale, slug),
-            },
+            tag=tag,
+            breadcrumbs=selectors.trail(locale, selectors.crumb(tag["name"], tag["path"])),
         )
 
 
@@ -240,18 +250,20 @@ class StoryFeedView(_FeedView):
         if row is None:
             raise NotFound("Not found")
         en = locale == "en"
+        story: dict[str, Any] = {
+            "slug": slug,
+            "title": row.title_en if en else row.title_sw,
+            "path": paths.story_path(locale, slug),
+            "summary": row.summary_en if en else row.summary_sw,
+            "is_active": row.is_active,
+        }
         return self.feed(
             request,
             Feed.STORY,
             str(row.pk),
             [f"story-{slug}"],
-            story={
-                "slug": slug,
-                "title": row.title_en if en else row.title_sw,
-                "path": paths.story_path(locale, slug),
-                "summary": row.summary_en if en else row.summary_sw,
-                "is_active": row.is_active,
-            },
+            story=story,
+            breadcrumbs=selectors.trail(locale, selectors.crumb(story["title"], story["path"])),
         )
 
 
@@ -263,12 +275,15 @@ class AuthorFeedView(_FeedView):
         row = AuthorProfile.objects.select_related("user", "avatar").filter(slug=slug).first()
         if row is None:
             raise NotFound("Not found")
+        locale = locale_of(request)
+        author = authors.public(row, locale)
         return self.feed(
             request,
             Feed.AUTHOR,
             str(row.user_id),
             [f"author-{row.user_id}"],
-            author=authors.public(row, locale_of(request)),
+            author=author,
+            breadcrumbs=selectors.trail(locale, selectors.crumb(author["name"], author["path"])),
         )
 
 
@@ -280,7 +295,7 @@ class ArticleView(PublicView):
         row = selectors.article(locale_of(request), slug)
         tags = [f"post-{row.post_id}", f"category-{row.category_id}"]
         tags += [f"author-{a['id']}" for a in row.article["authors"]]
-        article = selectors.current(row.article)
+        article = selectors.with_trail(selectors.current(row.article), locale_of(request))
         if article["premium"]:
             tags.append("premium")
         # Shared by everyone, so a story for subscribers is its opening here (subscriptions/posts/{id}).

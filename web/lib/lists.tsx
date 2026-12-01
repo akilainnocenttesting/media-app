@@ -50,6 +50,7 @@ export type List = {
   /** The cursor this page was read with. */
   cursor?: string;
   others?: { locale: string; path: string }[];
+  /** Home → … → this page, as the API gives it (S3). */
   trail?: { name: string; path: string }[];
   head?: ReactNode;
   data?: object[];
@@ -90,11 +91,13 @@ export async function ListPage(l: List) {
     >
       <JsonLd
         data={graph(
-          breadcrumbs([
-            { name: site.identity.brand_name, path: at(l.locale, "/") },
-            ...(l.trail ?? []),
-            { name: l.title, path: l.path },
-          ]),
+          // The API's trail where it gives one (S3): Home → … → this page.
+          breadcrumbs(
+            l.trail ?? [
+              { name: t("navHome"), path: at(l.locale, "/") },
+              { name: l.title, path: l.path },
+            ],
+          ),
           collection(
             pagePath(l.path, l.cursor, l.page),
             pageTitle(l.locale, l.title, l.page),

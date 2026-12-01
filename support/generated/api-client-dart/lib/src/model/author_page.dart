@@ -5,6 +5,7 @@
 // ignore_for_file: unused_element
 import 'package:news_api_client/src/model/public_author.dart';
 import 'package:news_api_client/src/model/card.dart';
+import 'package:news_api_client/src/model/crumb.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -25,6 +26,8 @@ class AuthorPage {
     required this.results,
 
     required this.author,
+
+    required this.breadcrumbs,
   });
 
   @JsonKey(name: r'next_cursor', required: true, includeIfNull: true)
@@ -36,19 +39,24 @@ class AuthorPage {
   @JsonKey(name: r'author', required: true, includeIfNull: false)
   final PublicAuthor author;
 
+  @JsonKey(name: r'breadcrumbs', required: true, includeIfNull: false)
+  final List<Crumb> breadcrumbs;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AuthorPage &&
           other.nextCursor == nextCursor &&
           other.results == results &&
-          other.author == author;
+          other.author == author &&
+          other.breadcrumbs == breadcrumbs;
 
   @override
   int get hashCode =>
       (nextCursor == null ? 0 : nextCursor.hashCode) +
       results.hashCode +
-      author.hashCode;
+      author.hashCode +
+      breadcrumbs.hashCode;
 
   factory AuthorPage.fromJson(Map<String, dynamic> json) =>
       _$AuthorPageFromJson(json);

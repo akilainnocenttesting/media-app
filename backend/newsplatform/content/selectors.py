@@ -13,6 +13,7 @@ from newsplatform.accounts.models import User
 from newsplatform.common.errors import DomainError, NotFound
 from newsplatform.content.models import Feed, Listing, Post, PostType, Publication
 from newsplatform.rbac import selectors as rbac
+from newsplatform.seo.paths import prefix
 
 PAGE = 20
 
@@ -140,3 +141,32 @@ def related(row: Publication, limit: int = 8) -> list[dict[str, Any]]:
                 seen.add(item["id"])
                 out.append(item)
     return out[:limit]
+
+
+# ---- breadcrumbs (S3) ----
+HOME = {"sw": "Nyumbani", "en": "Home"}
+
+
+def crumb(name: str, path: str) -> dict[str, str]:
+    return {"name": name, "path": path}
+
+
+def trail(locale: str, *rest: dict[str, str]) -> list[dict[str, str]]:
+    """Home, then each step down to the page itself, for readers and for search engines."""
+    return [crumb(HOME.get(locale, HOME["en"]), prefix(locale) or "/"), *rest]
+
+
+def with_trail(article: dict[str, Any], locale: str) -> dict[str, Any]:
+    """Home → parent sections → the story's section → the story. The published copy keeps only the sections
+    above its own (`breadcrumbs`), so older copies get the whole trail too, without being published again."""
+    above = [crumb(c["name"], c["path"]) for c in article.get("breadcrumbs", [])]
+    section = article["category"]
+    return {
+        **article,
+        "breadcrumbs": trail(
+            locale,
+            *above,
+            crumb(section["name"], section["path"]),
+            crumb(article["headline"], article["path"]),
+        ),
+    }

@@ -32,7 +32,7 @@ Name | Type | Description | Notes
 **body** | **Map&lt;String, Object?&gt;** |  | 
 **assets** | [**Map&lt;String, Map&lt;String, Object?&gt;&gt;**](Map.md) |  | 
 **links** | [**Map&lt;String, RelatedTarget&gt;**](RelatedTarget.md) |  | 
-**breadcrumbs** | [**List&lt;PublicCategory&gt;**](PublicCategory.md) |  | 
+**breadcrumbs** | [**List&lt;Crumb&gt;**](Crumb.md) |  | 
 **tags** | [**List&lt;PublicLabel&gt;**](PublicLabel.md) |  | 
 **regions** | [**List&lt;PublicRegion&gt;**](PublicRegion.md) |  | 
 **story** | [**PublicStoryRef**](PublicStoryRef.md) |  | 

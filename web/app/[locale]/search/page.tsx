@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ExploreView, faceOf } from "@/components/explore";
+import { ExploreView, facesOf } from "@/components/explore";
 import { Frame, Wide } from "@/components/frame";
 import { Filters, Results, SearchTop } from "@/components/search";
-import { home, navigation, site as readSite, search } from "@/lib/api";
+import { home, navigation, orMissing, site as readSite, search } from "@/lib/api";
 import { words } from "@/lib/i18n";
 import { at, type Locale } from "@/lib/locale";
 import { metaOf } from "@/lib/meta";
@@ -47,7 +47,7 @@ async function Explore({ locale, wanted, base }: { locale: Locale; wanted: Wante
       locale={locale}
       view={view}
       nav={nav}
-      faces={nav.map((n) => faceOf(n, stories, h.sections))}
+      faces={facesOf(nav, stories, h.sections)}
       people={[...people.values()].slice(0, 12)}
       top={<SearchTop base={base} wanted={wanted} t={t} />}
     />
@@ -59,7 +59,7 @@ async function Found({ locale, wanted, base }: { locale: Locale; wanted: Wanted;
   const view = viewOf(locale, site);
   const t = words(locale);
   const other: Locale = locale === "sw" ? "en" : "sw";
-  const found = await search(locale, askedOf(wanted));
+  const found = await orMissing(search(locale, askedOf(wanted)));
   return (
     <Frame
       locale={locale}

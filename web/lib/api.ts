@@ -1,5 +1,6 @@
 import "server-only";
 import { createPublicClient, type Schemas } from "@news/api-client/public";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { env } from "./env";
 import type { Locale } from "./locale";
@@ -36,7 +37,10 @@ async function read<R>(
   } catch (error) {
     throw new Unavailable(String(error));
   }
-  if (result.response.status === 404 || result.response.status === 400) throw new Gone();
+  // A request the API refuses (a bad cursor, an unknown slug, a filter it does not know) is a page that does not
+  // exist: 404, never 5xx. Only 429 (busy) and 5xx mean the site cannot answer now.
+  const status = result.response.status;
+  if (status >= 400 && status < 500 && status !== 429) throw new Gone();
   if (!result.response.ok || result.data === undefined) throw new Unavailable(String(result.response.status));
   return result.data;
 }
@@ -206,6 +210,10 @@ export async function orNull<R>(promise: Promise<R>): Promise<R | null> {
     if (error instanceof Gone) return null;
     throw error;
   }
+}
+/** For a page that is nothing without its answer: what the API refuses is the 404 page (noindex), never a 5xx. */
+export async function orMissing<R>(promise: Promise<R>): Promise<R> {
+  return (await orNull(promise)) ?? notFound();
 }
 /** What readers may buy (ADR-0052): the same for everyone, made again when the newsroom changes a plan. */
 export const offer = cache((locale: Locale) =>

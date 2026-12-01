@@ -13,6 +13,8 @@ abstract class _$CategoryPageCWProxy {
 
   CategoryPage category(PublicCategoryDetail category);
 
+  CategoryPage breadcrumbs(List<Crumb> breadcrumbs);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CategoryPage(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -23,6 +25,7 @@ abstract class _$CategoryPageCWProxy {
     String? nextCursor,
     List<Card> results,
     PublicCategoryDetail category,
+    List<Crumb> breadcrumbs,
   });
 }
 
@@ -43,6 +46,10 @@ class _$CategoryPageCWProxyImpl implements _$CategoryPageCWProxy {
       this(category: category);
 
   @override
+  CategoryPage breadcrumbs(List<Crumb> breadcrumbs) =>
+      this(breadcrumbs: breadcrumbs);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CategoryPage(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -53,6 +60,7 @@ class _$CategoryPageCWProxyImpl implements _$CategoryPageCWProxy {
     Object? nextCursor = const $CopyWithPlaceholder(),
     Object? results = const $CopyWithPlaceholder(),
     Object? category = const $CopyWithPlaceholder(),
+    Object? breadcrumbs = const $CopyWithPlaceholder(),
   }) {
     return CategoryPage(
       nextCursor: nextCursor == const $CopyWithPlaceholder()
@@ -67,6 +75,10 @@ class _$CategoryPageCWProxyImpl implements _$CategoryPageCWProxy {
           ? _value.category
           // ignore: cast_nullable_to_non_nullable
           : category as PublicCategoryDetail,
+      breadcrumbs: breadcrumbs == const $CopyWithPlaceholder()
+          ? _value.breadcrumbs
+          // ignore: cast_nullable_to_non_nullable
+          : breadcrumbs as List<Crumb>,
     );
   }
 }
@@ -85,7 +97,12 @@ CategoryPage _$CategoryPageFromJson(Map<String, dynamic> json) =>
     $checkedCreate('CategoryPage', json, ($checkedConvert) {
       $checkKeys(
         json,
-        requiredKeys: const ['next_cursor', 'results', 'category'],
+        requiredKeys: const [
+          'next_cursor',
+          'results',
+          'category',
+          'breadcrumbs',
+        ],
       );
       final val = CategoryPage(
         nextCursor: $checkedConvert('next_cursor', (v) => v as String?),
@@ -99,6 +116,12 @@ CategoryPage _$CategoryPageFromJson(Map<String, dynamic> json) =>
           'category',
           (v) => PublicCategoryDetail.fromJson(v as Map<String, dynamic>),
         ),
+        breadcrumbs: $checkedConvert(
+          'breadcrumbs',
+          (v) => (v as List<dynamic>)
+              .map((e) => Crumb.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        ),
       );
       return val;
     }, fieldKeyMap: const {'nextCursor': 'next_cursor'});
@@ -108,4 +131,5 @@ Map<String, dynamic> _$CategoryPageToJson(CategoryPage instance) =>
       'next_cursor': instance.nextCursor,
       'results': instance.results.map((e) => e.toJson()).toList(),
       'category': instance.category.toJson(),
+      'breadcrumbs': instance.breadcrumbs.map((e) => e.toJson()).toList(),
     };

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { VideoView } from "@/components/video";
-import { byType, site as readSite } from "@/lib/api";
+import { byType, orMissing, site as readSite } from "@/lib/api";
 import { words } from "@/lib/i18n";
 import { pageNumber, pagePath, pageTitle, pagingOf, type Query } from "@/lib/lists";
 import { at, type Locale } from "@/lib/locale";
@@ -31,7 +31,7 @@ export default async function Page(props: Props) {
     pagingOf(props.searchParams),
     pageNumber(props.searchParams),
   ]);
-  const found = await byType(locale, "video", paging);
+  const found = await orMissing(byType(locale, "video", paging));
   const path = at(locale, "/video");
   return (
     <VideoView

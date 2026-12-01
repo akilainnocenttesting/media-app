@@ -60,11 +60,8 @@ export default async function Page(props: Props) {
         data={graph(
           newsArticle(site, a),
           ...(a.video || a.youtube_id ? [videoObject(site, a)] : []),
-          breadcrumbs([
-            { name: site.identity.brand_name, path: at(locale, "/") },
-            ...a.breadcrumbs,
-            { name: a.headline, path: a.path },
-          ]),
+          // Home → parent section → section → this story, from the API (S3).
+          breadcrumbs(a.breadcrumbs),
         )}
       />
       {a.is_live && <LiveRefresh label={words(locale)("newStories")} />}

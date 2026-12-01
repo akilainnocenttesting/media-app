@@ -231,7 +231,8 @@ export function ArticleView({
       view={env}
       other={other}
       title={a?.category.name ?? category ?? ""}
-      section={a ? (a.breadcrumbs[0]?.path ?? a.category.path) : undefined}
+      // The top section: the trail is Home → top section → … → the story (S3).
+      section={a ? (a.breadcrumbs[1]?.path ?? a.category.path) : undefined}
       bottom={<Tools a={a} t={t} />}
       reading
     >

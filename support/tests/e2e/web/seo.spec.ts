@@ -66,6 +66,50 @@ for (const locale of ["sw", "en"] as const)
     }
   });
 
+test("S3: each page's BreadcrumbList is the API's trail, Home first and the page last", async ({
+  request,
+}) => {
+  const crumbs = (html: string) =>
+    [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+      .flatMap((m) => {
+        const data = JSON.parse(m[1] ?? "");
+        return (data["@graph"] ?? [data]) as {
+          "@type": string;
+          itemListElement?: { name: string; item: string }[];
+        }[];
+      })
+      .find((x) => x["@type"] === "BreadcrumbList")
+      ?.itemListElement?.map((i) => ({
+        name: i.name,
+        path: new URL(i.item).pathname.replace(/(.)\/$/, "$1"),
+      }));
+  for (const locale of ["sw", "en"] as const) {
+    const at = await places(locale);
+    const last = (path: string) => path.split("/").at(-1);
+    const pages: [string, string | undefined, string][] = [
+      ["article", at.article, `articles/${last(at.article)}`],
+      ["category", at.category, `categories/${last(at.category)}`],
+      ["tag", at.tag, `tags/${last(at.tag ?? "")}`],
+      ["author", at.author, `authors/${last(at.author)}`],
+      ["cluster", at.cluster, `stories/${last(at.cluster ?? "")}`],
+    ];
+    for (const [name, path, endpoint] of pages) {
+      if (!path) continue;
+      const trail = (await api(`${endpoint}?locale=${locale}`)).breadcrumbs as {
+        name: string;
+        path: string;
+      }[];
+      expect(trail[0], `${locale} ${name}`).toEqual({
+        name: locale === "sw" ? "Nyumbani" : "Home",
+        path: locale === "sw" ? "/" : "/en",
+      });
+      expect(trail.at(-1)?.path, `${locale} ${name}`).toBe(path);
+      if (name === "article") expect(trail.length, "Home, section, story at least").toBeGreaterThanOrEqual(3);
+      expect(crumbs(await (await request.get(path)).text()), `${locale} ${name}`).toEqual(trail);
+    }
+  }
+});
+
 test("S8: an older page of a list is its own canonical, numbered, followed and never indexed", async ({
   request,
 }) => {

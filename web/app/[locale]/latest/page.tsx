@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { latest } from "@/lib/api";
+import { latest, orMissing } from "@/lib/api";
 import { words } from "@/lib/i18n";
 import { ListPage, listMeta, pageNumber, pagingOf, type Query } from "@/lib/lists";
 import { at, type Locale } from "@/lib/locale";
@@ -19,7 +19,7 @@ async function load({ params, searchParams }: Props) {
   return {
     ...about(locale),
     hidden: true,
-    found: await latest(locale, paging),
+    found: await orMissing(latest(locale, paging)),
     page: await pageNumber(searchParams),
     cursor: paging.cursor,
   };

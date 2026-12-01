@@ -55,7 +55,7 @@ abstract class _$ArticleCWProxy {
 
   Article links(Map<String, RelatedTarget> links);
 
-  Article breadcrumbs(List<PublicCategory> breadcrumbs);
+  Article breadcrumbs(List<Crumb> breadcrumbs);
 
   Article tags(List<PublicLabel> tags);
 
@@ -114,7 +114,7 @@ abstract class _$ArticleCWProxy {
     Map<String, Object?> body,
     Map<String, Map<String, Object?>> assets,
     Map<String, RelatedTarget> links,
-    List<PublicCategory> breadcrumbs,
+    List<Crumb> breadcrumbs,
     List<PublicLabel> tags,
     List<PublicRegion> regions,
     PublicStoryRef? story,
@@ -213,7 +213,7 @@ class _$ArticleCWProxyImpl implements _$ArticleCWProxy {
   Article links(Map<String, RelatedTarget> links) => this(links: links);
 
   @override
-  Article breadcrumbs(List<PublicCategory> breadcrumbs) =>
+  Article breadcrumbs(List<Crumb> breadcrumbs) =>
       this(breadcrumbs: breadcrumbs);
 
   @override
@@ -406,7 +406,7 @@ class _$ArticleCWProxyImpl implements _$ArticleCWProxy {
       breadcrumbs: breadcrumbs == const $CopyWithPlaceholder()
           ? _value.breadcrumbs
           // ignore: cast_nullable_to_non_nullable
-          : breadcrumbs as List<PublicCategory>,
+          : breadcrumbs as List<Crumb>,
       tags: tags == const $CopyWithPlaceholder()
           ? _value.tags
           // ignore: cast_nullable_to_non_nullable
@@ -588,7 +588,7 @@ Article _$ArticleFromJson(Map<String, dynamic> json) => $checkedCreate(
       breadcrumbs: $checkedConvert(
         'breadcrumbs',
         (v) => (v as List<dynamic>)
-            .map((e) => PublicCategory.fromJson(e as Map<String, dynamic>))
+            .map((e) => Crumb.fromJson(e as Map<String, dynamic>))
             .toList(),
       ),
       tags: $checkedConvert(

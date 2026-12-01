@@ -24,6 +24,23 @@ What stays at the top level is there because tools look for it there. Caches, bu
 
 Status: [support/docs/PROGRESS.md](support/docs/PROGRESS.md).
 
+## Repository
+
+The one canonical repository is **https://github.com/akilainnocenttesting/media-app**. Copies elsewhere
+(imanichizenga/media-app, gitlab.com/AkilaInnocent/media-app) are archived or mirrored, never pushed to.
+
+### Pushing from a Codespace
+
+A Codespace created from another repository carries a `GITHUB_TOKEN` that this repository refuses. Until Codespaces
+are created from this repository (human-actions R7), push with the owner's `gh` login instead:
+
+```sh
+gh auth login                       # once, as an account with write access
+unset GITHUB_TOKEN
+git remote set-url origin https://github.com/akilainnocenttesting/media-app.git
+git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin <branch>
+```
+
 ## Run locally
 
 Needs Docker, uv, Node 24, pnpm 12.

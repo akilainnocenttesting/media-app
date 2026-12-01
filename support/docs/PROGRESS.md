@@ -2,13 +2,57 @@
 
 Source of truth for what to build: [SPEC.md](SPEC.md). Two-tier acceptance: **LOCAL** (proven in CI or against stand-ins) closes a milestone; **STAGING** (real cloud and vendors) is tracked and never claimed unobserved. What needs a person: [human-actions.md](runbooks/human-actions.md).
 
-**Repository:** [imanichizenga/media-app](https://github.com/imanichizenga/media-app) is the one canonical repository
-(decided 2026-11-30). akilainnocenttesting/media-app and gitlab.com/AkilaInnocent/media-app are copies to archive or
-mirror (human-actions R4).
+**Repository:** [akilainnocenttesting/media-app](https://github.com/akilainnocenttesting/media-app) is the one
+canonical repository (the owner's decision, 2026-12-01). imanichizenga/media-app and gitlab.com/AkilaInnocent/media-app
+are copies to archive or mirror (human-actions R4). Pushing from a Codespace: README, "Repository".
 
-**Main is red**: every CI run on main since 2026-11-26 (45767605135, 46003450580, 46133067874, 46140878261; the last green was 45389575417 on 2026-11-24). Stop-the-line: nothing else merges until it is green three runs
-in a row and Soak passes 10 of 10 on each device. The fixes are on `final/p0-green` (below), waiting for R1: this
-Codespace cannot push to the canonical repository.
+**Stop-the-line:** `final/p0-green` is [pull request 4](https://github.com/akilainnocenttesting/media-app/pull/4). Nothing
+else merges until its CI is green, Soak passes 10 of 10 on Android and on iOS, it is merged, and `main` is green three
+runs in a row. The run links are recorded in **Final step** below.
+
+## Final step: every item, with evidence
+
+Status is **done** only with evidence that was observed; **open** otherwise. "Audit" is the independent audit of
+60a92da at the 300-post seed (2026-12-01).
+
+| Item | What | Status | Evidence |
+|---|---|---|---|
+| §0 | One canonical repository, PR open, owner's setup written | done | Pull request 4; human-actions R1 to R7; README "Repository" |
+| §1 | PR CI green → Soak 10/10 Android + iOS → merge → 3 green runs on main | open | CI run 46603642512 (first run of PR 4) |
+| S1 | Site icons from the brand in the database | done | 0768e1a, ADR-0053; audit |
+| S2 | Publisher: logo, `sameAs` | open (`sameAs`) | Logo: c46355c, audit. `sameAs` not yet |
+| S3 | Breadcrumbs (API and JSON-LD) on articles, authors, tags | open | API returns `breadcrumbs: []` (audit) |
+| S4 | Sitemap `lastmod` per sitemap | done | 8c1ae80; audit |
+| S5 | Video lists as `ItemList` | done | 60a92da; audit |
+| S6 | JPEG share images under 150 KB | done | 60a92da; audit |
+| S7 | Paywall markup (`isAccessibleForFree`, `hasPart.cssSelector`), no paid text in HTML | open (demo + E2E) | Unit level: 60a92da, ADR-0054, audit. Seeded premium stories and E2E not yet |
+| S8 | Numbered older pages | done | 60a92da; audit |
+| S8b | A bad cursor or any API 4xx gives 404 + noindex (or 301), never 5xx | open | `/latest?cursor=x` gives 503 (audit) |
+| S9 | Home budget: ~60 stories, one icon sprite, no repeats in any row, cold Lighthouse ≥ 95 at 300 posts | open | Counts drawn once: 60a92da. Cold run scored 89 (audit) |
+| S10 | No faded text | done | 688fc04; audit |
+| S11 | Views and readers only from an admin-set floor | done | e3ac24d; audit |
+| U1 | Breaking news on Home and section fronts only, one 48 px line | done | b517b40; audit |
+| U2 | Live rail is live coverage only | done | b517b40, 688fc04; audit |
+| U3 | Rail labels never clip mid-word (two lines, word ellipsis; editor warning > 12 characters) | open | "Kinachoendele\|" on phone web (audit) |
+| U4 | Row arrows only for a hovering pointer, never over a tab | done | acb414a, 60a92da; audit |
+| U5 | Search hint fits at 320 px | done | 36d77b4; audit |
+| U6 | A story appears once on Home, in every row (Video and Fupi included) | open (Video, Fupi) | d53555e; audit: most rows |
+| U7 | No picture twice in Gundua or any row; distinct live titles in the seed | open | Afya/Elimu and Biashara/Teknolojia share a picture (audit) |
+| U8 | Review galleries with real seed pictures (app on emulator + simulator, web with images) | open | |
+| U9 | M4 + subscriptions gallery in `support/docs/design/screens/final` | open | |
+| U10 | Video duration in one place on every card, web and app | open (app check) | Web: 60a92da |
+| §4.1 | Web challenge + app attestation before any SMS; auto-pause + alert at budget; abuse load test | open | |
+| §4.2 | Google and Apple sign-in in the app; link by provider ID; Apple token revocation | open | |
+| §4.3 | k6: 5k likes/s on one post, exact counts | open | |
+| §4.4 | Snippe: signed idempotent webhooks with replay protection, reconciliation, refunds, expiry, receipts, audit, no cache | open | |
+| §4.5 | Push: FCM Test, preferences, quiet hours, daily cap, invalid-token cleanup | open | |
+| §5.1 | Threat model for accounts, payments, push | open | |
+| §5.2 | ZAP baseline in CI against the local stack | open | |
+| §5.3 | k6 suites with a capacity model | open | |
+| §5.4 | Backup and restore drill | open | [backup-restore.md](runbooks/backup-restore.md) exists; drill not yet run |
+| §5.5 | Runbooks: SMS budget, payment webhooks, OTP failure spikes, Snippe outage | open | |
+| §5.6 | Store readiness: privacy labels, data safety, in-app deletion, reviewer account, screenshots | open | |
+| §5.7 | System checks refuse fake providers, LOCAL_SMS, WEB_LOCAL outside dev | open | |
 
 | Milestone | LOCAL | STAGING |
 |---|---|---|
@@ -24,7 +68,7 @@ Codespace cannot push to the canonical repository.
 
 ## Next session starts here
 
-1. **Main green first** (final step §1). Branch `final/p0-green`, ahead of main:
+1. **Main green first** (final step §1). Branch `final/p0-green` (pull request 4), ahead of main:
    - `except A, B:` parenthesized; ruff targets py313, so the formatter keeps the parentheses and reports the 3.14-only
      form as a syntax error. Repository Python runs through `support/scripts/py` (uv, `/.python-version`).
    - The Flutter version is read from the repository root and fails loudly if empty; golden diffs upload by file name.
@@ -36,7 +80,7 @@ Codespace cannot push to the canonical repository.
    - `fix/android-emulator` merged (ADR-0048, Soak, `mobile-devices`); the iOS hang root-caused and fixed (ADR-0048
      addendum).
    - Proven locally 2026-11-30: 455 app tests, all backend tests (88.36 %), verify-otel 3 of 3, lint, typecheck, web unit
-     tests, gitleaks clean. **Not yet proven in CI** (R1).
+     tests, gitleaks clean. **Not yet proven in CI**: pull request 4.
 2. Then: Soak 10 of 10 on each device, three green runs on main, run links here. Then §2 SEO, §3 UI, §4 M4 safety, §5.
 3. The toolchain lives in `/tmp/toolchain` (`support/scripts/mobile-toolchain.sh` makes it again). If `uv` cannot reach
    PyPI from a Codespace, IPv6 is the cause (curl -6 fails, curl -4 works): add PyPI's IPv4 addresses to /etc/hosts.
@@ -44,7 +88,7 @@ Codespace cannot push to the canonical repository.
 5. Contract migration `site_config/0003` (delete the old `identity` row): scheduled for the release **after** launch.
 6. Open risks: **never run against real AWS** (MediaConvert, GuardDuty, CloudFront purge, IAM and bucket policies, the
    `/theme/*` rule are plan-tested only).
-7. Waiting for a person: R1 to R5 (the repository), A1 to A3, A8, G1 (1556 strings), G2 (galleries), G3, G5, G6.
+7. Waiting for a person: R2 to R7 (the repository), A1 to A3, A8, G1 (1556 strings), G2 (galleries), G3, G5, G6.
 
 ## Human decisions
 

@@ -21,23 +21,23 @@ Status is **done** only with evidence that was observed; **open** otherwise. "Au
 | §1 | PR CI green → Soak 10/10 Android + iOS → merge → 3 green runs on main | open | CI run 46603642512 (first run of PR 4) |
 | S1 | Site icons from the brand in the database | done | 0768e1a, ADR-0053; audit |
 | S2 | Publisher: logo, `sameAs` | open (`sameAs`) | Logo: c46355c, audit. `sameAs` not yet |
-| S3 | Breadcrumbs (API and JSON-LD) on articles, authors, tags | open | API returns `breadcrumbs: []` (audit) |
+| S3 | Breadcrumbs (API and JSON-LD) on articles, authors, tags | done | API: `test_breadcrumbs_lead_from_home_to_the_page_in_each_language`, older copies `test_an_article_published_before_s3_gets_the_whole_trail`; JSON-LD = API trail: `seo.spec.ts` S3 (sw, en), local 2026-12-01 |
 | S4 | Sitemap `lastmod` per sitemap | done | 8c1ae80; audit |
 | S5 | Video lists as `ItemList` | done | 60a92da; audit |
 | S6 | JPEG share images under 150 KB | done | 60a92da; audit |
 | S7 | Paywall markup (`isAccessibleForFree`, `hasPart.cssSelector`), no paid text in HTML | open (demo + E2E) | Unit level: 60a92da, ADR-0054, audit. Seeded premium stories and E2E not yet |
 | S8 | Numbered older pages | done | 60a92da; audit |
-| S8b | A bad cursor or any API 4xx gives 404 + noindex (or 301), never 5xx | open | `/latest?cursor=x` gives 503 (audit) |
-| S9 | Home budget: ~60 stories, one icon sprite, no repeats in any row, cold Lighthouse ≥ 95 at 300 posts | open | Counts drawn once: 60a92da. Cold run scored 89 (audit) |
+| S8b | A bad cursor or any API 4xx gives 404 + noindex (or 301), never 5xx | done | Every API 4xx but 429 is a 404 page; search refuses a cursor it never gave. `states.spec.ts` on latest, section, tag, author, story, video, search, both languages, local 2026-12-01 |
+| S9 | Home budget: ~60 stories, one icon sprite, no repeats in any row, cold Lighthouse ≥ 95 at 300 posts | open (sprite, cold-run measurement) | Home: top 4 per section, about 70 stories at 12 sections (166 before); Fupi deduplicated (U6). Fallback fonts were never used (behind generic families): fixed, article CLS 0.196 → 0.014. Local Lighthouse at 300 posts, 2026-12-01: every page 99–100, LCP 1741–1934 ms. Still open: one SVG sprite, perf.spec on a cold first load |
 | S10 | No faded text | done | 688fc04; audit |
 | S11 | Views and readers only from an admin-set floor | done | e3ac24d; audit |
 | U1 | Breaking news on Home and section fronts only, one 48 px line | done | b517b40; audit |
 | U2 | Live rail is live coverage only | done | b517b40, 688fc04; audit |
-| U3 | Rail labels never clip mid-word (two lines, word ellipsis; editor warning > 12 characters) | open | "Kinachoendele\|" on phone web (audit) |
+| U3 | Rail labels never clip mid-word (two lines, word ellipsis; editor warning > 12 characters) | done (web), app already shrank to fit | Per-word boxes; `site.spec.ts` with the seeded live titles at 360 px, sw and en; `admin/test/seo.test.ts`, local 2026-12-01 |
 | U4 | Row arrows only for a hovering pointer, never over a tab | done | acb414a, 60a92da; audit |
 | U5 | Search hint fits at 320 px | done | 36d77b4; audit |
-| U6 | A story appears once on Home, in every row (Video and Fupi included) | open (Video, Fupi) | d53555e; audit: most rows |
-| U7 | No picture twice in Gundua or any row; distinct live titles in the seed | open | Afya/Elimu and Biashara/Teknolojia share a picture (audit) |
+| U6 | A story appears once on Home, in every row (Video and Fupi included) | done | d53555e; Fupi now counted as seen (`public_api.py` HomeView) |
+| U7 | No picture twice in Gundua or any row; distinct live titles in the seed | done | Gundua: newest unused picture, web and app; `site.spec.ts` U7 (sw, en); seed: `test_seed_demo.py` distinct rail titles, local 2026-12-01 |
 | U8 | Review galleries with real seed pictures (app on emulator + simulator, web with images) | open | |
 | U9 | M4 + subscriptions gallery in `support/docs/design/screens/final` | open | |
 | U10 | Video duration in one place on every card, web and app | open (app check) | Web: 60a92da |

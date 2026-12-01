@@ -113,10 +113,28 @@ test("S3: each page's BreadcrumbList is the API's trail, Home first and the page
 test("S8: an older page of a list is its own canonical, numbered, followed and never indexed", async ({
   request,
 }) => {
-  const all = await places("sw");
-  for (const name of ["category", "latest", "video"] as const) {
-    const first = await (await request.get(all[name] ?? "")).text();
+  // Lists the API says go on: the latest, a section with older stories, and the videos when the seed has more
+  // than a page of them (a list of one page has no "next", which is checked too).
+  const nav = (await api("navigation?locale=sw")) as { slug: string; path: string }[];
+  let section = "";
+  for (const n of nav)
+    if ((await api(`categories/${n.slug}?locale=sw`)).next_cursor) {
+      section = n.path;
+      break;
+    }
+  expect(section, "a section with older stories").not.toBe("");
+  const lists: [string, string, boolean][] = [
+    ["category", section, true],
+    ["latest", "/latest", true],
+    ["video", "/video", Boolean((await api("types/video?locale=sw")).next_cursor)],
+  ];
+  for (const [name, path, more] of lists) {
+    const first = await (await request.get(path)).text();
     const next = /<a href="([^"]+\?cursor=[^"]+)" rel="next"/.exec(first)?.[1]?.replaceAll("&amp;", "&");
+    if (!more) {
+      expect(next, `${name}: one page, no next`).toBeUndefined();
+      continue;
+    }
     expect(next, `${name} has older stories`).toMatch(/[?&]page=2$/);
     const html = await (await request.get(next ?? "")).text();
     const headOf = html.slice(0, html.indexOf("</head>"));

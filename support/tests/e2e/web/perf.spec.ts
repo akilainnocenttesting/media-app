@@ -116,6 +116,11 @@ test("INP: the slowest answer to a tap on an article", async ({ page }) => {
   for (const control of await page.locator("[data-bar] button").all()) {
     await control.click();
     await page.waitForTimeout(150);
+    // Save asks a reader who is not signed in to sign in (M4): that sheet counts too, then it is closed.
+    if (await page.locator("dialog[open]").count()) {
+      await page.keyboard.press("Escape");
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+    }
   }
   await page.mouse.wheel(0, 1200);
   await page.waitForTimeout(500);

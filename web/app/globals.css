@@ -17,13 +17,15 @@
   font-weight: 400 700;
   font-display: swap;
 }
-/* The fallbacks have the same metrics, so nothing moves when the fonts arrive. */
+/* The fallbacks have the same metrics, so nothing moves when the fonts arrive. Measured in Chromium against the
+   real faces (width of a Swahili and English sample, ascent and descent): Arial on Windows and macOS, Liberation
+   (Arial's metrics) on Linux; Georgia, else Liberation Serif. */
 @font-face {
   font-family: "Inter Fallback";
-  src: local("Arial");
-  size-adjust: 107%;
-  ascent-override: 90%;
-  descent-override: 22%;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 106.5%;
+  ascent-override: 91%;
+  descent-override: 22.5%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -33,6 +35,20 @@
   ascent-override: 78%;
   descent-override: 28%;
   line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Newsreader Fallback Linux";
+  src: local("Liberation Serif"), local("LiberationSerif");
+  size-adjust: 103%;
+  ascent-override: 71.8%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+/* The fallbacks come straight after the fonts: behind a generic family (system-ui, serif) they were never used,
+   and a headline rewrapped when the font arrived (CLS 0.18 on an article at the 300-post seed). */
+@theme {
+  --font-sans: "Inter Variable", "Inter Fallback", system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", "Newsreader Fallback", "Newsreader Fallback Linux", Georgia, serif;
 }
 
 @layer base {
@@ -48,7 +64,7 @@
   body {
     background: var(--color-bg);
     color: var(--color-text-primary);
-    font-family: var(--font-sans), "Inter Fallback", sans-serif;
+    font-family: var(--font-sans);
     font-size: var(--text-body-m);
     line-height: var(--text-body-m--line-height);
     -webkit-font-smoothing: antialiased;
@@ -58,7 +74,7 @@
   h2,
   h3,
   .font-serif {
-    font-family: var(--font-serif), "Newsreader Fallback", serif;
+    font-family: var(--font-serif);
   }
   h1,
   h2,

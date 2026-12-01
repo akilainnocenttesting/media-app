@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ExploreView, facesOf } from "@/components/explore";
 import { Frame, Wide } from "@/components/frame";
 import { Filters, Results, SearchTop } from "@/components/search";
@@ -16,7 +17,10 @@ type Props = {
 
 async function load({ params, searchParams }: Props) {
   const [{ locale }, raw] = await Promise.all([params, searchParams]);
-  return { locale, wanted: wantedOf(raw), base: at(locale, "/search") };
+  const wanted = wantedOf(raw);
+  // A cursor we never gave (malformed, so dropped by wantedOf) is a page that does not exist: 404, as every list's.
+  if (raw.cursor !== undefined && !wanted.cursor) notFound();
+  return { locale, wanted, base: at(locale, "/search") };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

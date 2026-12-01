@@ -117,6 +117,8 @@ class PostStateNotifier extends AsyncNotifier<PostState> {
             '/api/v1/engagement/posts/$id/opened',
             data: {'device': ref.read(deviceIdProvider) ?? ''},
           );
+      // The story may have been closed while this was on its way: its state is gone with it.
+      if (!ref.mounted) return;
       state = AsyncData(PostState.fromJson(r.data!));
     } on DioException {
       // Counting is not worth an error.
@@ -136,11 +138,12 @@ class PostStateNotifier extends AsyncNotifier<PostState> {
       final r = on
           ? await dio.put<Map<String, dynamic>>(path)
           : await dio.delete<Map<String, dynamic>>(path);
+      if (!ref.mounted) return;
       state = AsyncData(
         PostState.fromJson({...?r.data, 'views': before.views, 'readers': before.readers}),
       );
     } on DioException {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
     }
   }
 

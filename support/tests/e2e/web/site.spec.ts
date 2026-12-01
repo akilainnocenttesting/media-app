@@ -228,14 +228,27 @@ test.describe("space is for news", () => {
               return shown && line && (r.right > line.right + 1 || part.scrollWidth > part.clientWidth + 1);
             }).length,
             // If the time is not shown, the category wears its short name when it has one.
+            // Only lines that are drawn: one inside a part not shown at this width has nothing to fit.
             unshort: [...document.querySelectorAll("[data-meta]")].filter((p) => {
+              if (p.getBoundingClientRect().width === 0) return false;
               const time = p.querySelector("[data-time]")?.getBoundingClientRect();
               const hidden = time && time.top >= p.getBoundingClientRect().bottom - 1;
               const short = p.querySelector<HTMLElement>("[data-short]");
               return hidden && short?.hidden;
             }).length,
           }));
-          expect(found, `${name} at ${width}`).toEqual({
+          // Which lines, by their words, for the failure message.
+          const which = await page.evaluate(() =>
+            [...document.querySelectorAll("[data-meta]")]
+              .filter((p) => {
+                if (p.getBoundingClientRect().width === 0) return false;
+                const time = p.querySelector("[data-time]")?.getBoundingClientRect();
+                const hidden = time && time.top >= p.getBoundingClientRect().bottom - 1;
+                return hidden && p.querySelector<HTMLElement>("[data-short]")?.hidden;
+              })
+              .map((p) => `${p.textContent} (${Math.round(p.getBoundingClientRect().width)} px)`),
+          );
+          expect(found, `${name} at ${width}: ${which.join(" | ")}`).toEqual({
             wide: expect.any(Number),
             tall: 0,
             cut: 0,

@@ -407,6 +407,10 @@ function arrive() {
       if (here === visit) stopShorts = lists.map(m.shorts);
     });
   fitMeta();
+  // Measured again once the fonts are in: a wider face can push the time onto the hidden line after the first fit.
+  void document.fonts?.ready.then(() => {
+    if (here === visit) fitMeta();
+  });
   stories();
   tabs();
   search();

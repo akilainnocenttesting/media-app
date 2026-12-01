@@ -304,6 +304,7 @@ class Command(BaseCommand):
         self.rng.shuffle(kinds)
         now, at = timezone.now(), timezone.now() - timedelta(minutes=4)
         self.lives = 0
+        self.railed = 0
         stories, tags = list(Story.objects.all()), list(Tag.objects.all())
         regions = {r.name_sw: r for r in Region.objects.all()}
         desks = [slugs[0] for _, slugs, *_ in t.CATEGORIES]
@@ -332,8 +333,11 @@ class Command(BaseCommand):
             picked = {str(x.pk) for x in self.rng.sample(tags, k=self.rng.randint(1, 3))}
             story = self.rng.choice(stories).pk if self.rng.random() < 0.18 else None
             if kind == PostType.LIVE_BLOG:
+                # One title per live story (U7): never two of the same side by side in the rail.
+                title = t.RAIL_TITLES[self.railed % len(t.RAIL_TITLES)]
+                self.railed += 1
                 for locale in texts:
-                    texts[locale]["rail_title"] = t.RAIL_TITLES[n % len(t.RAIL_TITLES)][LOCALES.index(locale)]
+                    texts[locale]["rail_title"] = title[LOCALES.index(locale)]
             data: dict[str, Any] = {
                 "type": kind,
                 "texts": texts,

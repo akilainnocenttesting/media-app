@@ -660,6 +660,7 @@
     "updateNoteHelp": "Shown to readers when the story has moved on.",
     "railTitle": "Title in the live rail",
     "railTitleHelp": "Under the ring on Home, on two short lines. At most 24 characters. Empty: the headline, cut between words.",
+    "railTitleLong": "“{words}” is longer than 12 characters: under the ring it will end in “…”. A shorter word reads better.",
     "correctionNote": "Correction note",
     "correctionNoteHelp": "Shown to readers: what was wrong, and what is right.",
     "sourceUrl": "Original source (address)",

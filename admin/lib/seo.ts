@@ -78,3 +78,9 @@ export function checks(input: Input): Check[] {
   }
   return out;
 }
+
+/** Longer than this, a word does not fit one line under a live ring (U3): the reader sees it end in "…". */
+export const RAIL_WORD = 12;
+/** The words of what the live rail shows (the rail title, else the headline) that are too long for its line. */
+export const longRailWords = (railTitle: string, headline: string): string[] =>
+  (railTitle.trim() || headline).split(/\s+/).filter((w) => [...w].length > RAIL_WORD);

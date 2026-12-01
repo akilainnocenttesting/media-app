@@ -14,23 +14,36 @@ type Face = Card["image"];
 type Person = Card["authors"][number];
 
 /** A section shows its own newest picture, as in the app. */
-export function faceOf(
-  n: Nav,
+/**
+ * Each section's tile picture (U7): its newest picture that no tile before it already shows, so no two tiles of
+ * Gundua wear the same one. The app picks the same way (explore_screen.dart).
+ */
+export function facesOf(
+  nav: Nav[],
   stories: Card[],
   sections: { category: { id: string }; results: Card[] }[],
-): Face {
-  const own = sections.find((s) => s.category.id === n.id)?.results ?? [];
-  const ids = new Set([n.id, ...n.children.map((c) => c.id)]);
-  return (
-    [...own, ...stories.filter((c) => ids.has(c.category.id))].find((c) => c.image && !c.is_sensitive)
-      ?.image ?? null
-  );
+): Face[] {
+  const used = new Set<string>();
+  return nav.map((n) => {
+    const own = sections.find((s) => s.category.id === n.id)?.results ?? [];
+    const ids = new Set([n.id, ...n.children.map((c) => c.id)]);
+    const face =
+      [...own, ...stories.filter((c) => ids.has(c.category.id))]
+        .filter((c) => c.image && !c.is_sensitive && !used.has(c.image.id))
+        .sort((a, b) => b.published_at.localeCompare(a.published_at))[0]?.image ?? null;
+    if (face) used.add(face.id);
+    return face;
+  });
 }
 function Tile({ n, face, view }: { n?: Nav; face?: Face; view: NewsEnv }) {
   const Sign = CATEGORY_ICONS[n?.icon ?? ""] ?? Newspaper;
   if (!n) return <span aria-hidden className="bone block! h-32 w-full" />;
   return (
-    <a href={n.path} className="group relative block h-32 overflow-hidden rounded-md bg-surface-sunken">
+    <a
+      href={n.path}
+      data-picture={face?.id}
+      className="group relative block h-32 overflow-hidden rounded-md bg-surface-sunken"
+    >
       {/* U7: no picture for this section yet: the brand's tint and the section's own sign, never a blank box. */}
       {!face && (
         <span aria-hidden data-fallback="" className="absolute inset-0 overflow-hidden bg-brand-soft">

@@ -11,7 +11,7 @@ import { call, client } from "@/lib/api";
 import { categoryName, flatTree } from "@/lib/categories";
 import type { Data, Draft, Locale, Post, Snapshot, Text } from "@/lib/editor/draft";
 import { contentKeys, useAsset, useAuthors, useCategories, useRegions, useTime } from "@/lib/queries";
-import { checks } from "@/lib/seo";
+import { checks, longRailWords } from "@/lib/seo";
 import { fromZoned, toZoned } from "@/lib/time";
 import { importYouTube } from "./blocks";
 
@@ -670,14 +670,20 @@ export function DetailsPanel({ draft, snap, locale, disabled }: Props) {
         />
       )}
       {["live_blog", "live_stream"].includes(data.type ?? "") && (
-        <TextField
-          label={t("railTitle")}
-          help={t("railTitleHelp")}
-          value={data.texts?.[locale]?.rail_title ?? ""}
-          maxLength={24}
-          disabled={disabled}
-          onChange={(x) => draft.changeText(locale, { rail_title: x.target.value })}
-        />
+        <>
+          <TextField
+            label={t("railTitle")}
+            help={t("railTitleHelp")}
+            value={data.texts?.[locale]?.rail_title ?? ""}
+            maxLength={24}
+            disabled={disabled}
+            onChange={(x) => draft.changeText(locale, { rail_title: x.target.value })}
+          />
+          <RailWords
+            text={data.texts?.[locale]?.rail_title ?? ""}
+            headline={data.texts?.[locale]?.headline ?? ""}
+          />
+        </>
       )}
       <TextField
         label={t("updateNote")}
@@ -1097,5 +1103,17 @@ function Diff({
         </Button>
       )}
     </div>
+  );
+}
+
+/** U3: a word over 12 characters does not fit one line under a live ring, so the reader sees it end in "…". */
+function RailWords({ text, headline }: { text: string; headline: string }) {
+  const t = useTranslations("content");
+  const long = longRailWords(text, headline);
+  if (!long.length) return null;
+  return (
+    <Notice tone="warning">
+      <p>{t("railTitleLong", { words: long.join(", ") })}</p>
+    </Notice>
   );
 }

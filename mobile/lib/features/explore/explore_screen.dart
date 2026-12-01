@@ -123,7 +123,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with GoesToTop {
     final home = ref.watch(homeFeedProvider).value?.value;
     final s = Strings.of(context);
     final items = nav.value?.value;
-    // A section shows its own newest picture that no tile before it shows (R4).
+    // A section shows its own newest picture that no tile before it shows (R4, U7; the website: facesOf).
     final faces = <String, PublicImage>{};
     if (items != null && home != null) {
       final used = <String>{};
@@ -138,10 +138,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with GoesToTop {
             ...home.lead,
           ].where((r) => ids.contains(r.category.id)),
         ];
-        final image = mine
-            .where((r) => r.image != null && !r.isSensitive && !used.contains(r.image!.id))
-            .firstOrNull
-            ?.image;
+        final image =
+            (mine
+                    .where((r) => r.image != null && !r.isSensitive && !used.contains(r.image!.id))
+                    .toList()
+                  ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt)))
+                .firstOrNull
+                ?.image;
         if (image != null) {
           faces[n.id] = image;
           used.add(image.id);

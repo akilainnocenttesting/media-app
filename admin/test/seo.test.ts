@@ -1,6 +1,6 @@
 import type { ContentDocument } from "@news/content-schema";
 import { describe, expect, it } from "vitest";
-import { checks } from "../lib/seo";
+import { checks, longRailWords } from "../lib/seo";
 
 const body = (...texts: string[]): ContentDocument => ({
   version: 1,
@@ -52,5 +52,16 @@ describe("SEO checks", () => {
     expect(state({ focus_keyword: "Barabara Mpya" }, "keywordSlug")).toBe("good");
     expect(state({ focus_keyword: "reli" }, "keywordTitle")).toBe("warn");
     expect(state({}, "keywordTitle")).toBeUndefined();
+  });
+});
+
+describe("the live rail's words (U3)", () => {
+  it("points out a word over 12 characters, in the rail title or else the headline", () => {
+    expect(longRailWords("Kinachoendelea Bungeni", "x")).toEqual(["Kinachoendelea"]);
+    expect(longRailWords("", "Yanayojiri Bungeni leo")).toEqual([]);
+    expect(longRailWords("", "Mashindano Yanayoendeleaa")).toEqual(["Yanayoendeleaa"]);
+    expect(longRailWords("Bunge leo", "Kinachoendelea Bungeni")).toEqual([]);
+    // Exactly 12 is fine.
+    expect(longRailWords("Uchaguzi2026", "")).toEqual([]);
   });
 });

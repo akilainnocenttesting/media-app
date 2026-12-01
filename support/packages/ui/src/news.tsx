@@ -546,11 +546,20 @@ export function LiveRail({ cards, env, title }: { cards?: CardData[]; env: NewsE
               </span>
             </span>
             {/* Two lines (R3, U3): the editor's rail title, or the headline cut between words by the server to 24
-                characters, which two lines of this cell hold whole; the clamp is only a net. */}
+                characters; the clamp is only a net. Each word is one box: lines break only between words, and a
+                word wider than the cell ends in "…" instead of being cut mid-letter. */}
             <span className="rail-title mt-1 line-clamp-2 text-[0.75rem] leading-[1.15]">
               <a href={card.path} className="after:absolute after:inset-0">
                 <span className="sr-only">{`${env.t.live}: ${card.headline}`}</span>
-                <span aria-hidden>{card.rail_title || card.headline}</span>
+                <span aria-hidden>
+                  {(card.rail_title || card.headline).split(" ").map((word, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the words of one title, in order
+                    <Fragment key={i}>
+                      {i > 0 && " "}
+                      <span className="rail-word">{word}</span>
+                    </Fragment>
+                  ))}
+                </span>
               </a>
             </span>
           </li>

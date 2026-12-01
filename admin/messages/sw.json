@@ -660,6 +660,7 @@
     "updateNoteHelp": "Huonyeshwa kwa wasomaji habari inapobadilika.",
     "railTitle": "Kichwa kwenye safu ya mubashara",
     "railTitleHelp": "Chini ya duara kwenye Nyumbani, kwa mistari miwili mifupi. Herufi 24 zaidi. Kikiachwa wazi: kichwa cha habari, kikikatwa kati ya maneno.",
+    "railTitleLong": "“{words}” lina herufi zaidi ya 12: chini ya duara litaishia kwa “…”. Neno fupi zaidi linasomeka vizuri.",
     "correctionNote": "Maelezo ya masahihisho",
     "correctionNoteHelp": "Huonyeshwa kwa wasomaji: kilichokosewa na kilicho sahihi.",
     "sourceUrl": "Chanzo asilia (anwani)",

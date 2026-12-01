@@ -71,6 +71,10 @@ def test_demo_content_is_complete_and_publishable(settings, capsys):
         en for _, en in RAIL_TITLES
     }
     assert all(len(p.card["rail_title"]) <= 24 for p in Publication.objects.all())
+    # U7: each live story has its own title in each language, so the rail never shows two alike.
+    for locale in ("sw", "en"):
+        titles = [p.card["rail_title"] for p in live.filter(locale=locale)]
+        assert len(titles) == len(set(titles)), titles
 
 
 def _no_picture_beside_itself():

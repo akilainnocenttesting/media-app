@@ -378,20 +378,49 @@ test.describe("space is for news", () => {
     await expect(rail.getByText(/Mubashara sasa/i)).toBeVisible();
   });
 
-  test("the live rail: two lines under each ring, within 96 (R3)", async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
-    await page.goto("/");
-    const rail = page.locator("section:has(.rail-title)").first();
-    if (!(await rail.count())) test.skip(true, "nothing live");
-    expect((await rail.boundingBox())?.height ?? 0).toBeLessThanOrEqual(96);
-    for (const title of await rail.locator(".rail-title").all()) {
-      const lines = await title.evaluate((e) =>
-        Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
+  for (const locale of ["sw", "en"] as const)
+    test(`the live rail: two lines under each ring, never cut inside a word (R3, U3): ${locale}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      // The seeded live coverage, as published: its own titles, the long Swahili words included.
+      const live = (await api(`types/live_blog?locale=${locale}`)).results as { rail_title: string }[];
+      expect(live.length, "the seed has live coverage").toBeGreaterThan(0);
+      await page.goto(locale === "sw" ? "/" : "/en");
+      const rail = page.locator("section:has(.rail-title)").first();
+      await expect(rail).toBeVisible();
+      expect((await rail.boundingBox())?.height ?? 0).toBeLessThanOrEqual(96);
+      const shown = await rail.locator(".rail-title").evaluateAll((titles) =>
+        titles.map((e) => {
+          const words = [...e.querySelectorAll<HTMLElement>(".rail-word")];
+          const box = e.getBoundingClientRect();
+          return {
+            text: words.map((w) => w.textContent).join(" "),
+            lines: Math.round(box.height / parseFloat(getComputedStyle(e).lineHeight)),
+            // A word on two lines is split; one wider than its box is clipped unless it ends in "…".
+            split: words.filter((w) => w.getClientRects().length > 1).length,
+            clipped: words.filter(
+              (w) => w.scrollWidth > w.clientWidth + 1 && getComputedStyle(w).textOverflow !== "ellipsis",
+            ).length,
+            outside: words.filter((w) => {
+              const r = w.getBoundingClientRect();
+              return r.top < box.bottom - 1 && (r.left < box.left - 1 || r.right > box.right + 1);
+            }).length,
+          };
+        }),
       );
-      expect(lines).toBeLessThanOrEqual(2);
-      expect(await title.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-    }
-  });
+      const titles = live.map((c) => c.rail_title);
+      for (const s of shown) expect(titles, "a seeded live title").toContain(s.text);
+      for (const s of shown)
+        expect(s, s.text).toEqual({
+          text: s.text,
+          lines: expect.any(Number),
+          split: 0,
+          clipped: 0,
+          outside: 0,
+        });
+      for (const s of shown) expect(s.lines, s.text).toBeLessThanOrEqual(2);
+    });
 });
 
 test.describe("accessible", () => {
@@ -505,6 +534,17 @@ test("U7: every section tile has its picture or the designed fallback, never a b
     }
   }
 });
+
+for (const locale of ["sw", "en"] as const)
+  test(`U7: no two Gundua tiles wear the same picture: ${locale}`, async ({ page }) => {
+    const { search } = await places(locale);
+    await ready(page, search ?? "/search");
+    const pictures = await page
+      .locator('main a.group.h-32[href^="/"][data-picture]')
+      .evaluateAll((tiles) => tiles.map((a) => (a as HTMLElement).dataset.picture));
+    expect(pictures.length, "tiles with pictures").toBeGreaterThan(3);
+    expect(new Set(pictures).size, pictures.join(" ")).toBe(pictures.length);
+  });
 
 test("S10: a card coming into view is never faded: its grey text keeps AA at every frame", async ({
   page,

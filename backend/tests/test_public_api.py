@@ -85,6 +85,9 @@ def test_every_endpoint_matches_its_documented_shape(editor, cat):
     live = published(editor, cat, "Mubashara", type="live_blog")
     published(editor, cat, "Haraka", breaking_until=timezone.now() + timedelta(hours=1))
     published(editor, cat, "YouTube", type="youtube", youtube_id="aqz-KE-bpKQ", youtube_seconds=635)
+    # More than lead and latest hold, so the section has stories of its own to show (U6).
+    for i in range(14):
+        published(editor, cat, f"Ziada {i}", minutes_ago=30 + i)
     author = editor.author.slug
     for locale in ("sw", "en"):
         suffix = "" if locale == "sw" else "-en"
@@ -336,6 +339,20 @@ def test_home_leads_with_pictures_and_never_repeats_them(editor, cat):
     assert len(lead) == 5
     assert not {"Nyeti", "Bila picha"} & set(lead)
     assert not set(lead) & set(latest)
+
+
+def test_a_story_is_on_home_once_where_it_ranks_highest(editor, cat):
+    hero = f.asset()
+    for i in range(30):
+        published(editor, cat, f"Habari {i}", hero=hero.pk, minutes_ago=i)
+    body = get("home").json()
+    shown = [c["id"] for k in ("lead", "latest", "videos") for c in body[k]]
+    shown += [c["id"] for s in body["sections"] for c in s["results"]]
+    assert len(shown) == len(set(shown)) == 29
+    # Lead first, then the river; the section has what neither showed, the newest of them first.
+    assert [len(body["lead"]), len(body["latest"])] == [5, 12]
+    [section] = body["sections"]
+    assert [c["headline"] for c in section["results"]] == [f"Habari {i}" for i in range(17, 29)]
 
 
 def test_breaking_and_live_end(editor, cat):

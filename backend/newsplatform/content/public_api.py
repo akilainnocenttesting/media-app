@@ -93,31 +93,39 @@ class HomeView(PublicView):
         roots = [n for n in nodes.values() if n.category.parent_id is None and locale in n.texts][:12]
         wanted = [
             (str(Feed.ALL), "", 40),
-            (str(Feed.TYPE), str(PostType.VIDEO), 8),
-            (str(Feed.TYPE), str(PostType.YOUTUBE), 8),
+            (str(Feed.TYPE), str(PostType.VIDEO), 16),
+            (str(Feed.TYPE), str(PostType.YOUTUBE), 16),
             (str(Feed.TYPE), str(PostType.SHORT), 12),
-            # Enough for a row one slides through (web: components/parts.tsx Rail).
-            *((str(Feed.CATEGORY), str(n.category.pk), 12) for n in roots),
+            # Enough for a row one slides through (web: components/parts.tsx Rail), 12, after the stories shown
+            # above are taken out: as many as 5 + 12 + 8 of a section's newest may be there.
+            *((str(Feed.CATEGORY), str(n.category.pk), 40) for n in roots),
         ]
         everything, videos, youtube, shorts, *sections = selectors.several(locale, wanted)
         # Shorts have their own strip and their own screen.
         river = [c for c in everything if c["type"] != PostType.SHORT]
-        lead = [c for c in river if c["image"] and not c["is_sensitive"]][:5]
-        leading = {c["id"] for c in lead}
-        clips = sorted([*videos, *youtube], key=lambda c: c["published_at"], reverse=True)[:8]
+        # A story appears once on Home (U6), where it ranks highest: lead, then latest, then videos, then the
+        # sections in their order. Breaking news is the clients' to leave out: whether it still is depends on
+        # their clock.
+        seen: set[str] = set()
+
+        def fresh(cards: list[dict[str, Any]], most: int) -> list[dict[str, Any]]:
+            out = [c for c in cards if c["id"] not in seen][:most]
+            seen.update(c["id"] for c in out)
+            return out
+
+        lead = fresh([c for c in river if c["image"] and not c["is_sensitive"]], 5)
+        latest = fresh(river, 12)
+        clips = fresh(sorted([*videos, *youtube], key=lambda c: c["published_at"], reverse=True), 8)
+        rows = [(n, fresh(found, 12)) for n, found in zip(roots, sections, strict=True)]
         return self.cached(
             {
                 "breaking": selectors.breaking(locale),
                 "live": selectors.live(locale),
                 "lead": lead,
-                "latest": [c for c in river if c["id"] not in leading][:20],
+                "latest": latest,
                 "videos": clips,
                 "shorts": shorts,
-                "sections": [
-                    {"category": _brief(n, locale), "results": found}
-                    for n, found in zip(roots, sections, strict=True)
-                    if found
-                ],
+                "sections": [{"category": _brief(n, locale), "results": found} for n, found in rows if found],
             },
             ["latest", "navigation"],
         )

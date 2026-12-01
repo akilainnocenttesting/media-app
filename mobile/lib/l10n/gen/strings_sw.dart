@@ -499,6 +499,11 @@ class StringsSw extends Strings {
   String get olderStories => 'Habari za awali';
 
   @override
+  String pageN(int n) {
+    return 'Ukurasa wa $n';
+  }
+
+  @override
   String get openInApp => 'Soma kwa urahisi kwenye programu';
 
   @override

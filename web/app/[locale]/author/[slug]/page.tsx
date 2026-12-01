@@ -2,7 +2,7 @@ import { Picture } from "@news/ui/media";
 import type { Metadata } from "next";
 import { type Article, author, orNull, site as readSite } from "@/lib/api";
 import { words } from "@/lib/i18n";
-import { ListPage, listMeta, pagingOf, type Query } from "@/lib/lists";
+import { ListPage, listMeta, pageNumber, pagingOf, type Query } from "@/lib/lists";
 import { at, type Locale } from "@/lib/locale";
 import { goneOrMoved } from "@/lib/missing";
 import { absolute, crops, organization } from "@/lib/seo";
@@ -21,7 +21,8 @@ async function load({ params, searchParams }: Props) {
     title: a.name,
     text: a.bio,
     found,
-    first: !("cursor" in paging),
+    page: await pageNumber(searchParams),
+    cursor: paging.cursor,
     lead: false,
     others: [{ locale: other, path: at(other, `/author/${slug}`) }],
     data: [

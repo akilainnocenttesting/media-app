@@ -326,6 +326,18 @@ function paintCounts() {
   for (const line of $$("[data-counts]")) {
     const s = counts.get(line.dataset.counts ?? "");
     if (!s) continue;
+    const shows = (what: "views" | "likes" | "comments") =>
+      (what === "views" || (what === "likes" ? s.likes_on : s.comments_on) !== false) && s[what] !== 0;
+    if (!(["views", "likes", "comments"] as const).some(shows)) {
+      line.hidden = true;
+      continue;
+    }
+    // The parts come from the page's one template, the first time this card has a count to show (S9).
+    if (!line.firstElementChild) {
+      const parts = $<HTMLTemplateElement>("template[data-count-parts]")?.content;
+      if (!parts) continue;
+      line.append(parts.cloneNode(true));
+    }
     let any = false;
     for (const what of ["views", "likes", "comments"] as const) {
       const one = $(`[data-c="${what}"]`, line);

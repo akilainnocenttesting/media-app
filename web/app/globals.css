@@ -187,7 +187,12 @@
   }
 }
 
-/* A section's row one slides through (components/parts.tsx Rail): its arrows, shown where there is more. */
+/* A section's row one slides through (components/parts.tsx Rail): its arrows, shown where there is more, and only
+   for a pointer that hovers. The island takes `hidden` off where there is more; without a rule a button would then
+   show as itself on a touch screen too (a tablet held wide), so they are none until the pointer says otherwise. */
+.rail-go {
+  display: none;
+}
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .rail-go:not([hidden]) {
     display: grid;
@@ -571,6 +576,12 @@ form[aria-busy="true"] .search-spin {
 }
 .tabs-go {
   background: linear-gradient(to left, var(--color-bg) 55%, transparent);
+}
+/* U4: none on a touch screen even when the island has found more (it takes `hidden` off); see the rule above. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .tabs-go {
+    display: none;
+  }
 }
 .tabs-go.left-0 {
   background: linear-gradient(to right, var(--color-bg) 55%, transparent);

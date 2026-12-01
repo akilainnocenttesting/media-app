@@ -5,7 +5,7 @@ import { JsonLd } from "@/components/json-ld";
 import { PageHead, Subsections } from "@/components/parts";
 import { category, orNull, page, site as readSite } from "@/lib/api";
 import { words } from "@/lib/i18n";
-import { ListPage, listMeta, pagingOf, type Query } from "@/lib/lists";
+import { ListPage, listMeta, pageNumber, pagingOf, type Query } from "@/lib/lists";
 import { at, type Locale, PAGE_KEYS } from "@/lib/locale";
 import { metaOf } from "@/lib/meta";
 import { goneOrMoved } from "@/lib/missing";
@@ -28,7 +28,8 @@ async function load({ params, searchParams }: Props) {
     text: c.description,
     seoText: c.seo_description,
     found,
-    first: !("cursor" in paging),
+    page: await pageNumber(searchParams),
+    cursor: paging.cursor,
     others: c.translations,
     hidden: c.parents.length === 0,
     trail: c.parents,

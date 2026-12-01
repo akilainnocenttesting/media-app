@@ -1,15 +1,35 @@
 import { LeadCard, VideoCard } from "@news/ui/news";
+import type { Card } from "@/lib/api";
 import { site as readSite } from "@/lib/api";
 import { words } from "@/lib/i18n";
+import { pageTitle } from "@/lib/lists";
 import { at, type Locale } from "@/lib/locale";
-import { breadcrumbs, graph } from "@/lib/seo";
+import { breadcrumbs, collection, graph } from "@/lib/seo";
 import { viewOf } from "@/lib/view";
 import { Frame, Wide } from "./frame";
 import { JsonLd } from "./json-ld";
 import { type Maybe, More, Nothing, PageHead } from "./parts";
 import { VideoTabs } from "./video-tabs";
 
-export async function VideoView({ locale, list, next }: { locale: Locale; list: Maybe[]; next?: string }) {
+/**
+ * The list of videos. Its markup is a CollectionPage with an ItemList of the watch pages (S5): each video's one
+ * VideoObject is on its own story's page, never many on a list.
+ */
+export async function VideoView({
+  locale,
+  list,
+  found,
+  here,
+  page,
+  next,
+}: {
+  locale: Locale;
+  list: Maybe[];
+  found: Card[];
+  here: string;
+  page: number;
+  next?: string;
+}) {
   const site = await readSite();
   const view = viewOf(locale, site);
   const t = words(locale);
@@ -30,6 +50,7 @@ export async function VideoView({ locale, list, next }: { locale: Locale; list: 
             { name: site.identity.brand_name, path: at(locale, "/") },
             { name: t("videos"), path },
           ]),
+          collection(here, pageTitle(locale, t("videos"), page), found, page),
         )}
       />
       <Wide>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { orNull, story } from "@/lib/api";
-import { ListPage, listMeta, pagingOf, type Query } from "@/lib/lists";
+import { ListPage, listMeta, pageNumber, pagingOf, type Query } from "@/lib/lists";
 import { at, type Locale } from "@/lib/locale";
 import { goneOrMoved } from "@/lib/missing";
 
@@ -16,7 +16,8 @@ async function load({ params, searchParams }: Props) {
     title: found.story.title,
     text: found.story.summary,
     found,
-    first: !("cursor" in paging),
+    page: await pageNumber(searchParams),
+    cursor: paging.cursor,
     others: [{ locale: other, path: at(other, `/story/${slug}`) }],
   };
 }

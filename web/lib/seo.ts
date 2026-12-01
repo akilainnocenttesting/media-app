@@ -20,7 +20,13 @@ export function crops(site: Site, image: Card["image"]): string[] {
 const thumbnail = (site: Site, c: Pick<Card, "image" | "video" | "youtube_id">): string[] => [
   ...crops(site, c.image),
   ...(c.video?.poster ? [mediaUrl(site, c.video.poster)] : []),
-  ...(c.youtube_id ? [`https://i.ytimg.com/vi/${c.youtube_id}/hqdefault.jpg`] : []),
+  // YouTube's 1280 px frame first (Google asks for 1200 or more); its 480 px one exists for every video.
+  ...(c.youtube_id
+    ? [
+        `https://i.ytimg.com/vi/${c.youtube_id}/maxresdefault.jpg`,
+        `https://i.ytimg.com/vi/${c.youtube_id}/hqdefault.jpg`,
+      ]
+    : []),
 ];
 export const duration = (ms: number | null) =>
   ms ? `PT${Math.floor(ms / 60_000)}M${Math.round(ms / 1000) % 60}S` : undefined;
@@ -75,6 +81,22 @@ export const breadcrumbs = (items: { name: string; path: string }[]) => ({
     item: absolute(item.path),
   })),
 });
+/** CollectionPage and the stories on it as an ItemList (S8): a list page never claims to be the stories. */
+export const collection = (path: string, name: string, list: Pick<Card, "path">[], page = 1) => ({
+  "@type": "CollectionPage",
+  "@id": absolute(path),
+  url: absolute(path),
+  name,
+  mainEntity: {
+    "@type": "ItemList",
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    numberOfItems: list.length,
+    itemListElement: list.map((c, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(c.path) })),
+  },
+  ...(page > 1
+    ? { isPartOf: { "@type": "CollectionPage", "@id": absolute(path.split("?")[0] ?? path) } }
+    : {}),
+});
 export function videoObject(site: Site, c: Card) {
   const embed = c.youtube_id ? `https://www.youtube-nocookie.com/embed/${c.youtube_id}` : undefined;
   return {
@@ -104,7 +126,14 @@ export function newsArticle(site: Site, a: Article) {
     inLanguage: a.locale,
     articleSection: a.category.name,
     ...(a.tags.length ? { keywords: a.tags.map((x) => x.name) } : {}),
-    isAccessibleForFree: true,
+    // A story for subscribers says so, and which part is theirs (S7, ADR-0054): Google's paywalled-content markup,
+    // so the opening everyone sees is not taken for the whole story or for cloaking.
+    ...(a.locked
+      ? {
+          isAccessibleForFree: false,
+          hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".paywalled" },
+        }
+      : { isAccessibleForFree: true }),
     ...(a.correction_note ? { correction: a.correction_note } : {}),
   };
   if (!live) return { "@type": "NewsArticle", ...common, wordCount: blocksText(a.body).split(/\s+/).length };

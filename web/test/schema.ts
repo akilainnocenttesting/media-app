@@ -52,7 +52,15 @@ const work = {
   inLanguage: z.enum(["sw", "en"]),
   articleSection: z.string().min(1),
   keywords: z.array(z.string()).optional(),
-  isAccessibleForFree: z.literal(true),
+  isAccessibleForFree: z.boolean(),
+  // Google's paywalled content: the part for subscribers, by a class (ADR-0054).
+  hasPart: z
+    .strictObject({
+      "@type": z.literal("WebPageElement"),
+      isAccessibleForFree: z.literal(false),
+      cssSelector: z.string().regex(/^\.[a-z][a-z-]*$/),
+    })
+    .optional(),
   correction: z.string().optional(),
 };
 const item = z.discriminatedUnion("@type", [
@@ -113,6 +121,22 @@ const item = z.discriminatedUnion("@type", [
     publisher: ref,
   }),
   z.strictObject({ "@type": z.literal("ProfilePage"), mainEntity: person }),
+  // A list page (S8): the stories as an ItemList of their addresses, never as stories of its own.
+  z.strictObject({
+    "@type": z.literal("CollectionPage"),
+    "@id": url,
+    url,
+    name: z.string().min(1),
+    mainEntity: z.strictObject({
+      "@type": z.literal("ItemList"),
+      itemListOrder: z.literal("https://schema.org/ItemListOrderDescending"),
+      numberOfItems: z.number().int().min(0),
+      itemListElement: z
+        .array(z.strictObject({ "@type": z.literal("ListItem"), position: z.number().int().min(1), url }))
+        .refine((l) => l.every((e, i) => e.position === i + 1)),
+    }),
+    isPartOf: z.strictObject({ "@type": z.literal("CollectionPage"), "@id": url }).optional(),
+  }),
 ]);
 export const structured = z.strictObject({
   "@context": z.literal("https://schema.org"),

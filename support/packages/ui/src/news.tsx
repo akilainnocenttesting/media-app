@@ -170,7 +170,7 @@ export const PremiumMark = ({ label, className }: { label: string; className?: s
       className,
     )}
   >
-    <Crown size={11} strokeWidth={2.5} />
+    <Crown size={11} strokeWidth={2.5} aria-hidden />
     {label}
   </span>
 );
@@ -228,9 +228,13 @@ export function Kicker({
         <time dateTime={card.published_at}>{ago(card.published_at, env)}</time>
       </span>
       {reading && !card.is_live && (
+        // A video's length where a story says how long it reads: on a cover, the picture's corner is the
+        // headline's (one place for a length: the picture's bottom corner, else this line).
         <span data-reading="" className="shrink-0 whitespace-nowrap">
           <span aria-hidden>· </span>
-          {env.t.minutes(Math.max(1, card.reading_minutes))}
+          {VIDEO.has(card.type) && card.duration_ms
+            ? clock(card.duration_ms)
+            : env.t.minutes(Math.max(1, card.reading_minutes))}
         </span>
       )}
       {env.counts !== false && env.t.counts && <Counts card={card} env={env} />}
@@ -240,9 +244,22 @@ export function Kicker({
 /**
  * Views, likes and comments at the end of the meta line, never over the picture, filled by the website's
  * island: counts change faster than cards are kept. The line has one height, so their arrival moves nothing; a count
- * the story does not allow, or one that is still 0, stays hidden.
+ * the story does not allow, or one below the floor (S11), is not shown. A card holds only an empty place for them:
+ * the parts are drawn once per page (`CountParts`, in a template) and copied in by the island for the cards whose
+ * counts are shown, so a page of cards does not carry three icons per card that nobody may see (S9).
  */
 function Counts({ card, env }: { card: CardData; env: NewsEnv }) {
+  if (!env.t.counts) return null;
+  return (
+    <span
+      data-counts={card.id}
+      hidden
+      className="card-counts shrink-0 items-center gap-x-2 whitespace-nowrap tabular-nums"
+    />
+  );
+}
+/** What the island copies into a card's counts: once per page, inside `<template data-count-parts>`. */
+export function CountParts({ env }: { env: NewsEnv }) {
   const say = env.t.counts;
   if (!say) return null;
   const one = (what: "views" | "likes" | "comments", icon: ReactNode) => (
@@ -253,16 +270,12 @@ function Counts({ card, env }: { card: CardData; env: NewsEnv }) {
     </span>
   );
   return (
-    <span
-      data-counts={card.id}
-      hidden
-      className="card-counts shrink-0 items-center gap-x-2 whitespace-nowrap tabular-nums"
-    >
+    <>
       <span aria-hidden>·</span>
       {one("views", <Eye size={12} strokeWidth={2} />)}
       {one("likes", <Heart size={12} strokeWidth={2} />)}
       {one("comments", <MessageCircle size={12} strokeWidth={2} />)}
-    </span>
+    </>
   );
 }
 const VIDEO = new Set(["video", "short", "youtube"]);
@@ -393,10 +406,6 @@ export function LeadCard({ card, env, priority, play = false, className }: CardP
         covered
         className="max-lg:rounded-none"
       />
-      {play && card && (
-        // A video's length, in the top corner on a phone, where the headline is not (R1: no play button).
-        <Mark card={card} env={env} className="top-2 bottom-auto! lg:hidden" />
-      )}
       <div
         className={cx(
           "flex flex-col gap-1 lg:gap-3",

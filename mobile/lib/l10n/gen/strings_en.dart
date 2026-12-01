@@ -490,6 +490,11 @@ class StringsEn extends Strings {
   String get olderStories => 'Older stories';
 
   @override
+  String pageN(int n) {
+    return 'Page $n';
+  }
+
+  @override
   String get openInApp => 'Read more easily in the app';
 
   @override

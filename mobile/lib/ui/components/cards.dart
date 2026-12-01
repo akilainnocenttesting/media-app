@@ -61,7 +61,13 @@ class Kicker extends ConsumerWidget {
         if (!breaking && short.isNotEmpty && short != story.category.name) short,
       ],
       time: ago(story.publishedAt, s, now),
-      reading: reading ? s.minutesRead(story.readingMinutes < 1 ? 1 : story.readingMinutes) : null,
+      // A video's length where a story says how long it reads: on a cover the picture's corner is the
+      // headline's (one place for a length: the picture's bottom corner, else this line).
+      reading: !reading
+          ? null
+          : story.isVideo && story.length != null
+          ? clock(story.length!)
+          : s.minutesRead(story.readingMinutes < 1 ? 1 : story.readingMinutes),
       strong: strong,
       soft: soft,
     );

@@ -255,6 +255,14 @@
   "settingOff": "Imezimwa",
   "skipToNews": "Ruka hadi habari",
   "olderStories": "Habari za awali",
+  "pageN": "Ukurasa wa {n}",
+  "@pageN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "openInApp": "Soma kwa urahisi kwenye programu",
   "open": "Fungua",
   "search": "Tafuta",

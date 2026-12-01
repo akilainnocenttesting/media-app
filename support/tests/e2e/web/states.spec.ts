@@ -114,6 +114,8 @@ test("no live coverage and no breaking news: absent, never empty", async ({ page
 });
 
 test("a page that is not here says so, in its language, as a 404", async ({ page }) => {
+  // On a phone too, where the header used to repeat the title above the page's own.
+  await page.setViewportSize({ width: 360, height: 740 });
   for (const [path, words] of [
     ["/hakuna/ukurasa", "Habari hii haipo"],
     ["/en/no/such", "This story is not here"],
@@ -123,6 +125,7 @@ test("a page that is not here says so, in its language, as a 404", async ({ page
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(404);
     await expect(page.locator("h1")).toHaveText(words);
+    await expect(page.getByText(words, { exact: true }).locator("visible=true"), path).toHaveCount(1);
     await expect(page.locator("main a").first()).toBeVisible();
   }
 });

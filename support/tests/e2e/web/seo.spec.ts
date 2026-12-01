@@ -51,12 +51,46 @@ for (const locale of ["sw", "en"] as const)
         live: "LiveBlogPosting",
         author: "ProfilePage",
         "video-story": "VideoObject",
-        shorts: "VideoObject",
-        category: "BreadcrumbList",
+        shorts: "ItemList",
+        video: "ItemList",
+        category: "CollectionPage",
+        tag: "CollectionPage",
+        latest: "CollectionPage",
       };
       if (wanted[name]) expect(types, name).toContain(wanted[name]);
+      // S5: a watch page has exactly one VideoObject; a list of videos has none, only the list.
+      const videos = types.filter((t) => t === "VideoObject").length;
+      if (name === "video-story") expect(videos, name).toBe(1);
+      if (["shorts", "video", "category", "tag", "latest", "home"].includes(name))
+        expect(videos, name).toBe(0);
     }
   });
+
+test("S8: an older page of a list is its own canonical, numbered, followed and never indexed", async ({
+  request,
+}) => {
+  const all = await places("sw");
+  for (const name of ["category", "latest", "video"] as const) {
+    const first = await (await request.get(all[name] ?? "")).text();
+    const next = /<a href="([^"]+\?cursor=[^"]+)" rel="next"/.exec(first)?.[1]?.replaceAll("&amp;", "&");
+    expect(next, `${name} has older stories`).toMatch(/[?&]page=2$/);
+    const html = await (await request.get(next ?? "")).text();
+    const headOf = html.slice(0, html.indexOf("</head>"));
+    expect(headOf, name).toContain(
+      `<link rel="canonical" href="http://localhost:3000${next?.replaceAll("&", "&amp;")}"`,
+    );
+    expect(/<meta name="robots" content="([^"]+)"/.exec(headOf)?.[1], name).toBe("noindex, follow");
+    expect(/<title>([^<]+)<\/title>/.exec(headOf)?.[1], name).toContain("Ukurasa wa 2");
+    // The other language's older pages are read with another cursor: no counterpart is claimed.
+    expect(headOf, name).not.toMatch(/hrefLang="en"/i);
+    // Its stories stay reachable by plain links.
+    expect([...html.matchAll(/<a href="\/[^"?]+\/[^"?]+"/g)].length, name).toBeGreaterThan(5);
+    const [data] = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) =>
+      structured.parse(JSON.parse(m[1] ?? "")),
+    );
+    expect(JSON.stringify(data), name).toContain('"isPartOf"');
+  }
+});
 
 test("the other language's page points back", async ({ request }) => {
   const { article } = await places("sw");
@@ -205,18 +239,37 @@ test("app links are served here, as the API says them", async ({ request }) => {
   }
 });
 
-test("share images, in the published theme", async ({ request }) => {
+/** Width and height from a JPEG's start-of-frame marker. */
+function jpegSize(b: Buffer): [number, number] {
+  let i = 2;
+  while (i < b.length) {
+    const marker = b.readUInt16BE(i);
+    if (marker >= 0xffc0 && marker <= 0xffc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return [0, 0];
+}
+test("S6: share images, in the published theme: JPEG, 1200 × 630, at most 150 KB, kept", async ({
+  request,
+}) => {
   const { article } = await places("sw");
   const html = await (await request.get(article ?? "")).text();
   const [og] = head(html, /<meta property="og:image" content="http:\/\/localhost:3000([^"]+)"/g);
-  for (const path of [og?.replaceAll("&amp;", "&"), "/og/en/site.png"]) {
+  expect(head(html, /<meta property="og:image:type" content="([^"]+)"/g)).toEqual(["image/jpeg"]);
+  // The article's own picture is the heaviest case; the site's card is the plainest.
+  for (const path of [og?.replaceAll("&amp;", "&"), "/og/en/site.jpg"]) {
     const res = await request.get(path ?? "");
-    expect(res.headers()["content-type"]).toBe("image/png");
-    const png = await res.body();
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect(res.headers()["content-type"], path).toBe("image/jpeg");
+    expect(res.headers()["cache-control"], path).toContain("public");
+    const jpg = await res.body();
+    expect([jpg[0], jpg[1]], path).toEqual([0xff, 0xd8]);
+    expect(jpegSize(jpg), path).toEqual([1200, 630]);
+    expect(jpg.length, path).toBeLessThanOrEqual(150 * 1024);
   }
-  expect((await request.get("/og/sw/hakuna.png")).status()).toBe(404);
-  expect((await request.get("/og/sw/..%2f..%2fetc.png")).status()).toBe(404);
+  const old = await request.get("/og/sw/site.png?v=1", { maxRedirects: 0 });
+  expect([old.status(), old.headers().location]).toEqual([301, "/og/sw/site.jpg?v=1"]);
+  expect((await request.get("/og/sw/hakuna.jpg")).status()).toBe(404);
+  expect((await request.get("/og/sw/..%2f..%2fetc.jpg")).status()).toBe(404);
 });
 
 test("S1: the icons every page names are there, of the right type, from the brand", async ({

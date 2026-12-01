@@ -24,7 +24,8 @@ export default async function Page({ params }: { params: Promise<{ locale: Local
   const { locale } = await params;
   const t = words(locale);
   return (
-    <Frame locale={locale} path="" view={viewOf(locale, await readSite())} title={t("notFoundTitle")}>
+    // The header shows the brand, the way home; the title is said once, by the page (final step §3).
+    <Frame locale={locale} path="" view={viewOf(locale, await readSite())}>
       <Designed
         kind="empty"
         level={1}

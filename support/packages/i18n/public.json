@@ -176,6 +176,7 @@
   "settingOff": ["Imezimwa", "Off"],
   "skipToNews": ["Ruka hadi habari", "Skip to the news"],
   "olderStories": ["Habari za awali", "Older stories"],
+  "pageN": ["Ukurasa wa {n}", "Page {n}"],
   "openInApp": ["Soma kwa urahisi kwenye programu", "Read more easily in the app"],
   "open": ["Fungua", "Open"],
   "search": ["Tafuta", "Search"],

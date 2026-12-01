@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: a.seo.title,
     description: a.seo.description,
     others: a.translations,
-    og: `/og/${locale}/${a.slug}.png?v=${Date.parse(a.modified_at).toString(36)}-${site.theme.hash}`,
+    og: `/og/${locale}/${a.slug}.jpg?v=${Date.parse(a.modified_at).toString(36)}-${site.theme.hash}`,
     type: "article",
     article: {
       published: a.published_at,

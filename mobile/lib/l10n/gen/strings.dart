@@ -957,6 +957,12 @@ abstract class Strings {
   /// **'Habari za awali'**
   String get olderStories;
 
+  /// No description provided for @pageN.
+  ///
+  /// In sw, this message translates to:
+  /// **'Ukurasa wa {n}'**
+  String pageN(int n);
+
   /// No description provided for @openInApp.
   ///
   /// In sw, this message translates to:

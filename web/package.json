@@ -18,7 +18,7 @@
     "@news/design-tokens": "workspace:*",
     "@news/i18n": "workspace:*",
     "@news/ui": "workspace:*",
-    "@redis/client": "5.12.4",
+    "@redis/client": "6.4.0",
     "hls.js": "1.7.4",
     "next": "16.4.6",
     "next-intl": "4.15.3",

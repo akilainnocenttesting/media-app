@@ -164,7 +164,9 @@ jobs:
           }
   mobile-ios:
     if: inputs.ios
-    runs-on: macos-26
+    # macos-26 was never given to this repository (runs 46603642512, 46611279128, 46621217092, 46624017902: "not
+    # acquired ... capacity constraints", cancelled after 15 min). macos-15 is the image GitHub has most of.
+    runs-on: macos-15
     timeout-minutes: 75
     env:
       EVIDENCE: ${{ github.workspace }}/evidence

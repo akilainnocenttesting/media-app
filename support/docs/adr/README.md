@@ -52,3 +52,4 @@
 - [0050](0050-readers-accounts-and-engagement.md) Readers' accounts and engagement
 - [0052](0052-subscriptions.md) Subscriptions: stories for subscribers, plans and Snippe
 - [0053](0053-site-icons.md) The site's icons come from the brand in the database
+- [0054](0054-paywalled-stories-and-search.md) Stories for subscribers in search: the markup, and what Googlebot is served

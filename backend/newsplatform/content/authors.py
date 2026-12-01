@@ -25,8 +25,8 @@ def ensure(user: User, *, save: bool = True) -> AuthorProfile:
         profile: AuthorProfile = found
         return profile
     base = paths.slugify(user.display_name, 70) or "mwandishi"
-    taken = AuthorProfile.objects.filter(slug=base).exists()
-    profile = AuthorProfile(user=user, slug=f"{base}-{user.pk.hex[-6:]}" if taken else base)
+    slug = paths.first_free(base, lambda s: AuthorProfile.objects.filter(slug=s).exists(), 80)
+    profile = AuthorProfile(user=user, slug=slug)
     if save:
         profile.save()
     return profile

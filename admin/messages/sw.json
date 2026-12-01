@@ -912,7 +912,8 @@
         "good": "Neno kuu lipo kwenye anwani.",
         "bad": "Tumia neno kuu kwenye anwani."
       }
-    }
+    },
+    "twins": "{n, plural, one {Habari moja ya siku 30 zilizopita ina kichwa au anwani karibu sawa na hii} other {Habari # za siku 30 zilizopita zina kichwa au anwani karibu sawa na hii}}. Hakikisha si habari ileile."
   },
   "engagement": {
     "lead": "Wasomaji wanaweza kufanya nini hapa. Kisichowekwa hufuata kundi, kisha tovuti.",

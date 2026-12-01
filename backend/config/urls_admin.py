@@ -90,6 +90,7 @@ urlpatterns = [
     path(API + "posts/<uuid:post_id>/transition", content.PostTransitionView.as_view()),
     path(API + "posts/<uuid:post_id>/live-updates", content.PostLiveUpdateView.as_view()),
     path(API + "posts/<uuid:post_id>/preview", content.PostPreviewView.as_view()),
+    path(API + "posts/<uuid:post_id>/similar", content.PostSimilarView.as_view()),
     path(API + "posts/<uuid:post_id>/notes", content.NoteListView.as_view()),
     path(API + "posts/<uuid:post_id>/revisions", content.RevisionListView.as_view()),
     path(API + "posts/<uuid:post_id>/revisions/<int:number>/diff", content.RevisionDiffView.as_view()),

@@ -5,7 +5,8 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from newsplatform.common.canonical import canonical_json
@@ -121,10 +122,21 @@ def _assign_slugs(post: Post, texts: list[PostText]) -> None:
         if text.slug:
             continue
         base = paths.slugify(text.headline) or "habari"
-        taken = PostText.objects.filter(locale=text.locale, slug=base).exclude(pk=text.pk).exists()
-        # The last block of a UUIDv7 is random, so two posts with one headline differ.
-        text.slug = f"{base}-{post.pk.hex[-6:]}" if taken else base
-        text.save(update_fields=["slug", "updated_at"])
+        others = PostText.objects.filter(locale=text.locale).exclude(pk=text.pk)
+
+        def taken(slug: str, rows: QuerySet[PostText] = others) -> bool:
+            return rows.filter(slug=slug).exists()
+
+        # A second story with one headline is `-2`, a third `-3` (never a hex tail). Two editors publishing
+        # one headline at once: the database's unique constraint refuses the second, which takes the next one.
+        while True:
+            text.slug = paths.first_free(base, taken)
+            try:
+                with transaction.atomic():
+                    text.save(update_fields=["slug", "updated_at"])
+                break
+            except IntegrityError:
+                continue
 
 
 def _context(

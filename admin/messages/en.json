@@ -912,7 +912,8 @@
         "good": "The keyword is in the address.",
         "bad": "Use the keyword in the address."
       }
-    }
+    },
+    "twins": "{n, plural, one {A story from the last 30 days has a nearly identical headline or address} other {# stories from the last 30 days have a nearly identical headline or address}}. Make sure this is not the same story."
   },
   "engagement": {
     "lead": "What readers may do here. Anything not set follows the category, then the site.",

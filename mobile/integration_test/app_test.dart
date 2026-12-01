@@ -221,7 +221,10 @@ void main() {
     await until(t, find.descendant(of: find.byType(CoverCard), matching: find.byType(MetaLine)));
     final watch = Stopwatch()..start();
     await launch(t, db, dead: 'http://127.0.0.1:9');
-    while (find.textContaining('kusoma').evaluate().isEmpty) {
+    // The cover's meta line, by its kind: its words depend on the story (a video shows its length, not its
+    // reading time).
+    final cached = find.descendant(of: find.byType(CoverCard), matching: find.byType(MetaLine));
+    while (cached.evaluate().isEmpty) {
       await t.pump(const Duration(milliseconds: 16));
       if (watch.elapsedMilliseconds > 8000) fail('no cached news');
     }

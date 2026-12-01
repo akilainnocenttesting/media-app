@@ -272,8 +272,7 @@ export async function Frame({
   ]);
   const t = words(locale);
   const home = path !== "" && bare(path) === "/";
-  const sectionFront =
-    asFront || nav.some((n) => n.path === path || n.children.some((c) => c.path === path));
+  const sectionFront = asFront || nav.some((n) => n.path === path || n.children.some((c) => c.path === path));
   const front = home || bare(path) === "/latest" || sectionFront;
   // U1: the breaking banner is for Home and the section fronts; never an article, author, search, static or error page.
   const hot = home || sectionFront ? (breaking ?? (await breakingNow(locale, view.now))) : [];

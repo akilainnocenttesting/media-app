@@ -44,6 +44,14 @@ export default async function Page({ params }: { params: Promise<{ locale: Local
           </Wide>
         </Frame>
       </Part>
+      <Part kind="latest">
+        <Frame locale={locale} path={at(locale, "/latest")} place="home" view={view}>
+          <Wide>
+            <PageHead hidden />
+            {feed(true)}
+          </Wide>
+        </Frame>
+      </Part>
       <Part kind="section" paths={parents.join(" ")}>
         <Frame locale={locale} path={at(locale, "/latest")} place="home" view={view} asFront>
           <Wide>

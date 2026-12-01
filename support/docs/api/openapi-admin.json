@@ -2891,6 +2891,66 @@
                 }
             }
         },
+        "/api/v1/posts/{post_id}/similar": {
+            "get": {
+                "operationId": "posts_similar",
+                "description": "Published stories of the last 30 days that the headline or address being written nearly repeats.",
+                "parameters": [
+                    {
+                        "in": "query",
+                        "name": "headline",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "locale",
+                        "schema": {
+                            "type": "string"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "post_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "query",
+                        "name": "slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Similar"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/v1/posts/{post_id}/transition": {
             "post": {
                 "operationId": "posts_transition",
@@ -8320,6 +8380,54 @@
                 },
                 "required": [
                     "urls"
+                ]
+            },
+            "Similar": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SimilarStory"
+                        }
+                    }
+                },
+                "required": [
+                    "results"
+                ]
+            },
+            "SimilarStory": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "headline": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "score": {
+                        "type": "number",
+                        "format": "double"
+                    }
+                },
+                "required": [
+                    "headline",
+                    "path",
+                    "post_id",
+                    "published_at",
+                    "score",
+                    "slug"
                 ]
             },
             "SiteIdentity": {

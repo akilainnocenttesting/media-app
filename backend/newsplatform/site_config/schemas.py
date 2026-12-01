@@ -99,7 +99,7 @@ class Security(Section):
         return sorted({str(n) for n in nets})
 
     @model_validator(mode="after")
-    def _not_empty(self) -> Security:
+    def _not_empty(self) -> "Security":
         if self.ip_allowlist_enabled and not self.ip_allowlist:
             raise ValueError("Add at least one network before enabling the allowlist")
         return self
@@ -148,14 +148,14 @@ class App(Section):
     )
 
     @model_validator(mode="after")
-    def _two_pins(self) -> App:
+    def _two_pins(self) -> "App":
         # One pin alone locks every phone out on the day the certificate changes.
         if self.pinning and len(set(self.pins)) < 2:
             raise ValueError("Pinning needs at least two different pins: the current one and a backup")
         return self
 
     @model_validator(mode="after")
-    def _message(self) -> App:
+    def _message(self) -> "App":
         if self.maintenance and not (self.maintenance_sw and self.maintenance_en):
             raise ValueError("Write the maintenance message in both languages")
         return self
@@ -178,7 +178,7 @@ class Seo(Section):
     app_banner: bool = _field(False, "Offer the app on phones", "Pendekeza programu kwenye simu")
 
     @model_validator(mode="after")
-    def _key(self) -> Seo:
+    def _key(self) -> "Seo":
         if self.indexnow and not self.indexnow_key:
             raise ValueError("IndexNow needs a key of 32 hexadecimal characters")
         return self
@@ -192,6 +192,11 @@ class Engagement(Section):
     # Views, likes and comments on the cards of lists, before a story is opened. A count a story does not
     # allow (likes off, comments closed) is never shown, whatever this says.
     card_counts: bool = _field(True, "Show counts on story cards", "Onyesha idadi kwenye kadi za habari")
+    # S11: views and readers are shown only from this many: a story read twice says nothing, and "2" reads as
+    # failure. Below it the API answers 0, which every reader's screen hides.
+    public_count_floor: int = _field(
+        100, "Show views and readers from", "Onyesha watazamaji na wasomaji kuanzia", ge=1, le=100_000
+    )
     # Web Push to every browser that asked, when a story is first published (ADR-0051).
     push_new_stories: bool = _field(
         True, "Notify readers of each new story", "Wajulishe wasomaji kila habari mpya"

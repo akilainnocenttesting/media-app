@@ -74,6 +74,20 @@ def test_publish_is_public_audited_and_versioned(admin_api, client, django_captu
     assert publish(a, 0, theme="quiet").json()["code"] == "stale_version"
 
 
+def test_publishing_drops_the_icons_browsers_ask_for_by_name(
+    admin_api, monkeypatch, django_capture_on_commit_callbacks
+):
+    """S1: /favicon.ico and /apple-touch-icon.png carry no version, so a new brand must purge them."""
+    from newsplatform.content import tasks
+
+    told: list[tuple[list[str], list[str]]] = []
+    monkeypatch.setattr(tasks.announce, "delay", lambda tags, pages: told.append((tags, pages)))
+    _, a = admin_api()
+    with django_capture_on_commit_callbacks(execute=True):
+        publish(a, identity={"brand_name": "Habari"})
+    assert told == [(["brand"], ["/favicon.ico", "/apple-touch-icon.png"])]
+
+
 def test_only_those_who_manage_settings_publish(admin_api):
     _, a = admin_api()
     data = a.get("brand").json()["data"]

@@ -30,7 +30,8 @@ void main() {
     await db.close();
     await bootstrap();
     await until(find.byType(CoverCard));
-    await until(find.textContaining('kusoma'));
+    // The cover's meta line, by its kind: a video on the cover shows its length, not its reading time.
+    await until(find.descendant(of: find.byType(CoverCard), matching: find.byType(MetaLine)));
     await rest(3000);
 
     Future<void> scroll(double dy) async {

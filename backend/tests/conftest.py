@@ -102,7 +102,7 @@ class Api:
         self.codes = res.json()["recovery_codes"]
         return res
 
-    def sign_in(self, user: User) -> Api:
+    def sign_in(self, user: User) -> "Api":
         assert self.login(user).status_code == 200
         self.enrol_totp()
         return self

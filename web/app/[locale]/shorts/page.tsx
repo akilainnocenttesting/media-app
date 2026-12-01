@@ -7,7 +7,7 @@ import { byType, site as readSite } from "@/lib/api";
 import { words } from "@/lib/i18n";
 import { at, type Locale } from "@/lib/locale";
 import { metaOf } from "@/lib/meta";
-import { graph, mediaUrl, videoObject } from "@/lib/seo";
+import { collection, graph, mediaUrl } from "@/lib/seo";
 import { agoOf, viewOf } from "@/lib/view";
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -56,11 +56,8 @@ async function Loaded({ locale }: { locale: Locale }) {
     );
   return (
     <>
-      <JsonLd
-        data={graph(
-          ...found.results.filter((c) => c.video && !c.is_sensitive).map((c) => videoObject(site, c)),
-        )}
-      />
+      {/* One ItemList of the watch pages (S5): each short's one VideoObject is on its own story's page. */}
+      <JsonLd data={graph(collection(at(locale, "/shorts"), t("shorts"), list))} />
       <ShortsFeed
         list={list}
         words={{

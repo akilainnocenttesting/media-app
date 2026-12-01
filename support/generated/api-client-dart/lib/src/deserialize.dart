@@ -22,6 +22,7 @@ import 'package:news_api_client/src/model/comment.dart';
 import 'package:news_api_client/src/model/comment_author.dart';
 import 'package:news_api_client/src/model/comment_liked.dart';
 import 'package:news_api_client/src/model/comment_page.dart';
+import 'package:news_api_client/src/model/crumb.dart';
 import 'package:news_api_client/src/model/deletion.dart';
 import 'package:news_api_client/src/model/feed_page.dart';
 import 'package:news_api_client/src/model/following.dart';
@@ -170,6 +171,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'CommentPage':
       return CommentPage.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'CommentsEnum':
+    case 'Crumb':
+      return Crumb.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'DefaultLocaleEnum':
     case 'Deletion':
       return Deletion.fromJson(value as Map<String, dynamic>) as ReturnType;

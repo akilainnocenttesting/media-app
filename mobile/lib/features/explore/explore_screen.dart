@@ -123,7 +123,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with GoesToTop {
     final home = ref.watch(homeFeedProvider).value?.value;
     final s = Strings.of(context);
     final items = nav.value?.value;
-    // A section shows its own newest picture that no tile before it shows (R4).
+    // A section shows its own newest picture that no tile before it shows (R4, U7; the website: facesOf).
     final faces = <String, PublicImage>{};
     if (items != null && home != null) {
       final used = <String>{};
@@ -138,10 +138,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with GoesToTop {
             ...home.lead,
           ].where((r) => ids.contains(r.category.id)),
         ];
-        final image = mine
-            .where((r) => r.image != null && !r.isSensitive && !used.contains(r.image!.id))
-            .firstOrNull
-            ?.image;
+        final image =
+            (mine
+                    .where((r) => r.image != null && !r.isSensitive && !used.contains(r.image!.id))
+                    .toList()
+                  ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt)))
+                .firstOrNull
+                ?.image;
         if (image != null) {
           faces[n.id] = image;
           used.add(image.id);
@@ -270,8 +273,21 @@ class CategoryTile extends StatelessWidget {
             if (image != null) ...[
               NewsPicture(image),
               const DecoratedBox(decoration: BoxDecoration(gradient: OverMedia.fade)),
-            ] else
-              ColoredBox(color: c.surfaceSunken),
+            ] else ...[
+              // U7: no picture for this section yet: the brand's tint and the section's own sign, never a blank box.
+              ColoredBox(color: c.brandSoft),
+              Positioned(
+                top: -16,
+                right: -16,
+                child: ExcludeSemantics(
+                  child: NewsIcon(
+                    categoryIcons[n.icon] ?? NewsIcons.newspaper,
+                    size: 112,
+                    color: c.brandText.withValues(alpha: 0.2),
+                  ),
+                ),
+              ),
+            ],
             Padding(
               padding: const EdgeInsets.all(NewsSpace.s4),
               child: Column(

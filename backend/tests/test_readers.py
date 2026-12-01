@@ -668,7 +668,35 @@ def test_the_websites_server_tells_the_readers_address_signed(monkeypatch):
 
 
 # ---- views and readers ----
-def test_views_count_every_opening_but_one_device_once_in_half_an_hour(story):
+def _floor(n: int) -> None:
+    """Settings → Engagement → "Show views and readers from" (S11; 100 unless set)."""
+    SettingsSection.objects.update_or_create(
+        key="engagement", defaults={"data": {"public_count_floor": n}, "version": 9}
+    )
+
+
+@pytest.fixture
+def counting(db):
+    """These tests are about counting: every count is shown."""
+    _floor(1)
+
+
+def test_views_and_readers_are_shown_only_from_the_floor(story):
+    """S11: below the floor (100 by default) the API says 0, which every screen hides; never "2"."""
+    path = f"engagement/posts/{story.pk}/opened"
+    for d in "ab":
+        shown = post(path, {"device": f"browser-{d * 12}"}).json()
+    assert (shown["views"], shown["readers"]) == (0, 0)
+    state = Client().get(API + f"engagement/state?posts={story.pk}").json()[str(story.pk)]
+    assert (state["views"], state["readers"]) == (0, 0)
+    who = Client().get(API + f"engagement/posts/{story.pk}/readers").json()
+    assert (who["views"], who["readers"], who["guests"]) == (0, 0, 0)
+    _floor(2)
+    state = Client().get(API + f"engagement/state?posts={story.pk}").json()[str(story.pk)]
+    assert (state["views"], state["readers"]) == (2, 2)
+
+
+def test_views_count_every_opening_but_one_device_once_in_half_an_hour(story, counting):
     path = f"engagement/posts/{story.pk}/opened"
     first = post(path, {"device": "browser-aaaaaaaaaaaa"}).json()
     again = post(path, {"device": "browser-aaaaaaaaaaaa"}).json()
@@ -679,7 +707,7 @@ def test_views_count_every_opening_but_one_device_once_in_half_an_hour(story):
     assert Client().get(API + f"engagement/state?posts={story.pk}").json()[str(story.pk)]["views"] == 2
 
 
-def test_views_survive_a_lost_cache_once_saved(story):
+def test_views_survive_a_lost_cache_once_saved(story, counting):
     from newsplatform.common.redis import cache
     from newsplatform.engagement import views
 
@@ -691,13 +719,13 @@ def test_views_survive_a_lost_cache_once_saved(story):
     assert state["views"] == 3 and state["readers"] == 3
 
 
-def test_reconcile_keeps_the_views(story):
+def test_reconcile_keeps_the_views(story, counting):
     post(f"engagement/posts/{story.pk}/opened", {"device": "browser-aaaaaaaaaaaa"})
     counters.reconcile([str(story.pk)])
     assert counters.get([str(story.pk)])[str(story.pk)]["views"] == 1
 
 
-def test_who_read_a_story_lists_signed_in_readers_who_did_not_hide(story):
+def test_who_read_a_story_lists_signed_in_readers_who_did_not_hide(story, counting):
     a, b = sign_in("0712345678"), sign_in("0712345679")
     call("patch", "me", a["access"], {"display_name": "Asha Juma"})
     call("patch", "me", b["access"], {"display_name": "Baraka", "hide_from_readers": True})

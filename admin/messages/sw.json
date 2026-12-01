@@ -660,6 +660,7 @@
     "updateNoteHelp": "Huonyeshwa kwa wasomaji habari inapobadilika.",
     "railTitle": "Kichwa kwenye safu ya mubashara",
     "railTitleHelp": "Chini ya duara kwenye Nyumbani, kwa mistari miwili mifupi. Herufi 24 zaidi. Kikiachwa wazi: kichwa cha habari, kikikatwa kati ya maneno.",
+    "railTitleLong": "“{words}” lina herufi zaidi ya 12: chini ya duara litaishia kwa “…”. Neno fupi zaidi linasomeka vizuri.",
     "correctionNote": "Maelezo ya masahihisho",
     "correctionNoteHelp": "Huonyeshwa kwa wasomaji: kilichokosewa na kilicho sahihi.",
     "sourceUrl": "Chanzo asilia (anwani)",
@@ -912,7 +913,8 @@
         "good": "Neno kuu lipo kwenye anwani.",
         "bad": "Tumia neno kuu kwenye anwani."
       }
-    }
+    },
+    "twins": "{n, plural, one {Habari moja ya siku 30 zilizopita ina kichwa au anwani karibu sawa na hii} other {Habari # za siku 30 zilizopita zina kichwa au anwani karibu sawa na hii}}. Hakikisha si habari ileile."
   },
   "engagement": {
     "lead": "Wasomaji wanaweza kufanya nini hapa. Kisichowekwa hufuata kundi, kisha tovuti.",

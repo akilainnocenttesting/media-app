@@ -957,6 +957,12 @@ abstract class Strings {
   /// **'Habari za awali'**
   String get olderStories;
 
+  /// No description provided for @pageN.
+  ///
+  /// In sw, this message translates to:
+  /// **'Ukurasa wa {n}'**
+  String pageN(int n);
+
   /// No description provided for @openInApp.
   ///
   /// In sw, this message translates to:
@@ -1050,7 +1056,7 @@ abstract class Strings {
   /// No description provided for @searchPlaceholder.
   ///
   /// In sw, this message translates to:
-  /// **'Habari, mahali, mtu au mwandishi'**
+  /// **'Tafuta habari…'**
   String get searchPlaceholder;
 
   /// No description provided for @searchGo.
@@ -1749,11 +1755,11 @@ abstract class Strings {
   /// **'Kivinjari hiki hakionyeshi arifa. Kwenye iPhone, weka tovuti kwenye skrini ya mwanzo kwanza.'**
   String get notifyUnsupported;
 
-  /// No description provided for @storiesRail.
+  /// No description provided for @liveRail.
   ///
   /// In sw, this message translates to:
-  /// **'Habari za sasa'**
-  String get storiesRail;
+  /// **'Mubashara sasa'**
+  String get liveRail;
 
   /// No description provided for @seenStory.
   ///

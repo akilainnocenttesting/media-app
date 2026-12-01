@@ -238,6 +238,8 @@ function countdown(d: HTMLElement, seconds: number) {
   resendTimer = setInterval(tick, 1000);
 }
 async function sendCode(d: HTMLElement) {
+  // Every request may cost an SMS: none without a number.
+  if (!phone) return step("start");
   const { status, data } = await call<{
     challenge: string;
     phone: string;
@@ -324,6 +326,18 @@ function paintCounts() {
   for (const line of $$("[data-counts]")) {
     const s = counts.get(line.dataset.counts ?? "");
     if (!s) continue;
+    const shows = (what: "views" | "likes" | "comments") =>
+      (what === "views" || (what === "likes" ? s.likes_on : s.comments_on) !== false) && s[what] !== 0;
+    if (!(["views", "likes", "comments"] as const).some(shows)) {
+      line.hidden = true;
+      continue;
+    }
+    // The parts come from the page's one template, the first time this card has a count to show (S9).
+    if (!line.firstElementChild) {
+      const parts = $<HTMLTemplateElement>("template[data-count-parts]")?.content;
+      if (!parts) continue;
+      line.append(parts.cloneNode(true));
+    }
     let any = false;
     for (const what of ["views", "likes", "comments"] as const) {
       const one = $(`[data-c="${what}"]`, line);
@@ -347,6 +361,8 @@ function paintCounts() {
       const el = $(`[data-n="${what}"]`, stats);
       if (el) el.textContent = compact(s[what]);
       const holder = el?.parentElement;
+      // S11: below the floor the API says 0; nothing is shown rather than a small number.
+      if (holder) holder.hidden = s[what] === 0;
       const said = holder && $("[data-said]", holder);
       if (said) said.textContent = say(holder, "say", s[what]);
     }
@@ -590,7 +606,9 @@ export function start(given: Tools) {
     if (target.closest("[data-sheet-close]")) return closeSheets();
     if (target instanceof HTMLDialogElement && target.classList.contains("sheet")) return target.close(); // backdrop
     if (target.closest("[data-change-phone]")) return step("start");
-    if (target.closest("[data-resend]")) return sendCode(sheet() as HTMLElement);
+    // Only the resend button itself: the sheet once carried data-resend too, so any click in it asked for a code.
+    const resend = target.closest<HTMLButtonElement>("button[data-resend]");
+    if (resend) return resend.disabled ? undefined : sendCode(sheet() as HTMLElement);
     if (target.closest("[data-comments-more]")) return loadComments(true);
     if (target.closest("[data-cancel-reply]")) return cancelReply();
     const li = target.closest<HTMLElement>("li.comment");

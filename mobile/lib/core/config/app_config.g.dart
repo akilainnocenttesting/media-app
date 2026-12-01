@@ -239,4 +239,4 @@ final class FlagsProvider extends $FunctionalProvider<AppFlags, AppFlags, AppFla
   }
 }
 
-String _$flagsHash() => r'688c8ff494a407b761d079f84e410149bd45c55e';
+String _$flagsHash() => r'19c6243931bd345e259808adb49b608a01c3e693';

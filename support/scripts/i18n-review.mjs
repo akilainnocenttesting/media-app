@@ -29,8 +29,8 @@ rows.push(["Themes", "compact counts (packages/ui news.tsx)", "1.3K · 3.4M · 1
 
 // Pairs written in Python: field(…, en, sw), t.step(key, en, sw), Perm(key, en, sw), SystemRole(key, en, sw).
 const found = execFileSync(
-  "python3",
-  ["-I", `${root}support/scripts/i18n_pairs.py`, `${root}backend/newsplatform`],
+  `${root}support/scripts/py`,
+  [`${root}support/scripts/i18n_pairs.py`, `${root}backend/newsplatform`],
   {
     encoding: "utf8",
   },

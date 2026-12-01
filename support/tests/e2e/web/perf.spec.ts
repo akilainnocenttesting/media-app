@@ -35,6 +35,7 @@ test.afterAll(() => {
 
 for (const name of ["home", "article", "category", "video", "live"])
   test(`Lighthouse: ${name}`, async () => {
+    const info = test.info();
     const path = (await places("sw"))[name] as string;
     const browser = await chromium.launch({ args: [`--remote-debugging-port=${PORT}`] });
     try {
@@ -47,6 +48,23 @@ for (const name of ["home", "article", "category", "video", "live"])
           onlyCategories: Object.keys(SCORES),
         });
         const a = result?.lhr.audits ?? {};
+        // Evidence for a failure: what moved, and what the largest paint was (kept with the test's results).
+        await info.attach(`${name}-${i + 1}.json`, {
+          contentType: "application/json",
+          body: JSON.stringify(
+            {
+              shifts: a["layout-shifts"]?.details ?? a["layout-shift-elements"]?.details ?? null,
+              lcpElement: a["largest-contentful-paint-element"]?.details ?? null,
+              domSize: a["dom-size"]?.numericValue ?? null,
+              blocking: a["render-blocking-resources"]?.details ?? null,
+              failed: Object.values(a)
+                .filter((x) => x.score !== null && x.score < 0.9 && x.scoreDisplayMode !== "informative")
+                .map((x) => x.id),
+            },
+            null,
+            1,
+          ),
+        });
         const requests =
           (a["network-requests"]?.details as { items?: { resourceType: string; transferSize: number }[] })
             ?.items ?? [];
@@ -98,6 +116,11 @@ test("INP: the slowest answer to a tap on an article", async ({ page }) => {
   for (const control of await page.locator("[data-bar] button").all()) {
     await control.click();
     await page.waitForTimeout(150);
+    // Save asks a reader who is not signed in to sign in (M4): that sheet counts too, then it is closed.
+    if (await page.locator("dialog[open]").count()) {
+      await page.keyboard.press("Escape");
+      await expect(page.locator("dialog[open]")).toHaveCount(0);
+    }
   }
   await page.mouse.wheel(0, 1200);
   await page.waitForTimeout(500);

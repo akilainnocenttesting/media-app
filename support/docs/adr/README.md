@@ -47,6 +47,9 @@
 - [0045](0045-static-pages.md) The publisher's own pages
 - [0046](0046-website-rendering.md) How the website renders, caches and moves
 - [0047](0047-website-hosting.md) The website runs on ECS behind CloudFront
+- [0048](0048-device-tests.md) The app's device tests: evidence first, then a stable emulator
 - [0049](0049-search.md) Search
 - [0050](0050-readers-accounts-and-engagement.md) Readers' accounts and engagement
 - [0052](0052-subscriptions.md) Subscriptions: stories for subscribers, plans and Snippe
+- [0053](0053-site-icons.md) The site's icons come from the brand in the database
+- [0054](0054-paywalled-stories-and-search.md) Stories for subscribers in search: the markup, and what Googlebot is served

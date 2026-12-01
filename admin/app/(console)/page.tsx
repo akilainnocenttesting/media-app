@@ -10,6 +10,13 @@ import { call, client } from "@/lib/api";
 import { keys, useCan, useIntegrations, useMySecurity, usePaged, useSession, useTime } from "@/lib/queries";
 
 const ROW = "flex min-h-11 items-center justify-between gap-4 py-2";
+// Each panel is one fixed shape: at most SHOWN rows, and room for SHOWN rows while loading, empty or short.
+// The rest is one tap away (the panel's title). Nothing below a panel moves when its data arrives.
+const SHOWN = 5;
+// SHOWN rows of 44 px, and the 1 px rules between them.
+const ROOM = "min-h-[calc(5*2.75rem+4px)]";
+// Failing first, then drafts, then the rest: what needs a person is never cut off.
+const URGENCY: Record<string, number> = { failing: 0, draft: 1, unconfigured: 2, active: 3 };
 type PanelProps = { title: string; href: string; className?: string; children: ReactNode };
 function Panel({ title, href, className, children }: PanelProps) {
   return (
@@ -24,7 +31,7 @@ function Panel({ title, href, className, children }: PanelProps) {
           <ChevronRight aria-hidden size={18} />
         </Link>
       </h2>
-      <ul className="mt-1 divide-y divide-border">{children}</ul>
+      <ul className={`mt-1 divide-y divide-border ${ROOM}`}>{children}</ul>
     </Card>
   );
 }
@@ -51,7 +58,7 @@ export default function Dashboard() {
     can("approvals.decide"),
   );
   const security = useMySecurity();
-  const events = security.data?.recent_events.slice(0, 5);
+  const events = security.data?.recent_events.slice(0, SHOWN);
   return (
     <>
       <PageHeader
@@ -66,12 +73,15 @@ export default function Dashboard() {
                 <ErrorState error={integrations.error} retry={integrations.refetch} />
               </li>
             ) : (
-              (integrations.data?.map((i) => (
-                <li key={i.provider} className={ROW}>
-                  <span className="min-w-0 truncate">{i.name}</span>
-                  <IntegrationStatus status={i.status} />
-                </li>
-              )) ?? <Bones n={4} />)
+              (integrations.data
+                ?.toSorted((a, b) => (URGENCY[a.status] ?? 9) - (URGENCY[b.status] ?? 9))
+                .slice(0, SHOWN)
+                .map((i) => (
+                  <li key={i.provider} className={ROW}>
+                    <span className="min-w-0 truncate">{i.name}</span>
+                    <IntegrationStatus status={i.status} />
+                  </li>
+                )) ?? <Bones n={SHOWN} />)
             )}
           </Panel>
         )}
@@ -86,14 +96,14 @@ export default function Dashboard() {
                 <Empty title={t("noApprovals")} />
               </li>
             ) : (
-              (approvals.rows?.slice(0, 5).map((a) => (
+              (approvals.rows?.slice(0, SHOWN).map((a) => (
                 <li key={a.id} className={ROW}>
                   <span className="min-w-0 truncate">{a.summary}</span>
                   <span className="shrink-0 text-caption text-text-secondary">
                     {a.requested_by.display_name}
                   </span>
                 </li>
-              )) ?? <Bones n={4} />)
+              )) ?? <Bones n={SHOWN} />)
             )}
           </Panel>
         )}
@@ -116,7 +126,7 @@ export default function Dashboard() {
                   {time(e.created_at)}
                 </time>
               </li>
-            )) ?? <Bones n={5} />)
+            )) ?? <Bones n={SHOWN} />)
           )}
         </Panel>
       </div>

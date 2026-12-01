@@ -42,6 +42,7 @@ export 'package:news_api_client/src/model/comment_author.dart';
 export 'package:news_api_client/src/model/comment_liked.dart';
 export 'package:news_api_client/src/model/comment_page.dart';
 export 'package:news_api_client/src/model/comments_enum.dart';
+export 'package:news_api_client/src/model/crumb.dart';
 export 'package:news_api_client/src/model/default_locale_enum.dart';
 export 'package:news_api_client/src/model/deletion.dart';
 export 'package:news_api_client/src/model/engine_enum.dart';

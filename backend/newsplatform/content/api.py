@@ -21,6 +21,7 @@ from newsplatform.common.pagination import TimeCursorPagination, page_of
 from newsplatform.common.ratelimit import Limit
 from newsplatform.content import authors, diffing, publishing, selectors, services
 from newsplatform.content.models import AuthorProfile, Post, PostText, PostType, Revision, Status
+from newsplatform.content.similar import similar
 from newsplatform.content.workflow import TRANSITIONS
 from newsplatform.engagement.policy import CommentMode
 from newsplatform.engagement.services import resolved
@@ -511,6 +512,42 @@ class PostPreviewView(StaffView):
         post = services.get_for(session_of(request).user, post_id)
         locale = request.query_params.get("locale", "sw")
         return Response({"article": publishing.preview(post, locale), "media_base_url": base_url()})
+
+
+class PostSimilarView(StaffView):
+    """Published stories of the last 30 days that the headline or address being written nearly repeats."""
+
+    perms: ClassVar[dict[str, str | None]] = _any("GET")
+
+    @extend_schema(
+        operation_id="posts_similar",
+        parameters=[
+            OpenApiParameter("locale", str, required=True),
+            OpenApiParameter("headline", str, required=True),
+            OpenApiParameter("slug", str),
+        ],
+        responses=schema(
+            "Similar",
+            results=serializers.ListField(
+                child=schema(
+                    "SimilarStory",
+                    post_id=serializers.UUIDField(),
+                    headline=serializers.CharField(),
+                    path=serializers.CharField(),
+                    slug=serializers.CharField(),
+                    published_at=serializers.DateTimeField(),
+                    score=serializers.FloatField(),
+                )
+            ),
+        ),
+    )
+    def get(self, request: Request, post_id: UUID) -> Response:
+        post = services.get_for(session_of(request).user, post_id)
+        q = request.query_params
+        locale = q.get("locale", "sw")
+        if locale not in Locale.values:
+            raise DomainError("Unknown language.", code="validation_error")
+        return Response({"results": similar(post, locale, q.get("headline", ""), q.get("slug", ""))})
 
 
 # ---- revisions, notes ------------------------------------------------------------

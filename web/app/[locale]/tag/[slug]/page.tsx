@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { orNull, tag } from "@/lib/api";
-import { ListPage, listMeta, pagingOf, type Query } from "@/lib/lists";
+import { ListPage, listMeta, pageNumber, pagingOf, type Query } from "@/lib/lists";
 import { at, type Locale } from "@/lib/locale";
 import { goneOrMoved } from "@/lib/missing";
 
@@ -14,7 +14,9 @@ async function load({ params, searchParams }: Props) {
     path: found.tag.path,
     title: found.tag.name,
     found,
-    first: !("cursor" in paging),
+    trail: found.breadcrumbs,
+    page: await pageNumber(searchParams),
+    cursor: paging.cursor,
     others: [{ locale: other, path: at(other, `/tag/${slug}`) }],
   };
 }

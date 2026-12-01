@@ -85,12 +85,19 @@ void main() {
     expect(find.text('Jumanne, 24 Novemba'), findsNothing);
   });
 
-  testWidgets('nothing live: the day\'s stories, with no LIVE mark', (t) async {
+  testWidgets('U2: nothing live, no rail, though the day\'s stories have pictures', (t) async {
     final api = FakeApi()
       ..replies['/api/v1/content/home'] = home('sw', (h) => h['live'] = <Object>[]);
     await start(t, api: api);
-    expect(find.byType(StoryRing), findsWidgets);
-    expect(find.text('MUBASHARA'), findsNothing);
+    expect(find.byType(StoryRing), findsNothing);
+    expect(find.byType(CoverCard), findsOneWidget);
+  });
+
+  testWidgets('U2: the rail holds live coverage and nothing else', (t) async {
+    await start(t);
+    final live = (FakeApi.data('sw')['home'] as Map<String, dynamic>)['live'] as List;
+    expect(live, isNotEmpty);
+    expect(find.byType(StoryRing), findsNWidgets(live.length));
   });
 
   testWidgets('nothing live and no stories: no rail', (t) async {
@@ -306,8 +313,8 @@ void main() {
       expect(first, isFalse);
       await q.settle(4);
       final end = t.getRect(find.byType(CoverCard).first);
-      // The rail has its room in the skeleton already: only breaking news comes in above.
-      final above = news ? 48 : 0;
+      // Breaking news and live coverage come in above the news; with neither, nothing moves (U2).
+      final above = news ? 48 + LiveRail.extent : 0;
       expect((end.top - bones.top - above).abs(), lessThanOrEqualTo(8));
     });
   }

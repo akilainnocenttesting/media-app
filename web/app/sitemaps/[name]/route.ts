@@ -1,9 +1,17 @@
-import { navigation, orNull, pages, site as readSite, sitemapMonth, sitemapNews } from "@/lib/api";
+import {
+  navigation,
+  orNull,
+  pages,
+  site as readSite,
+  sitemapIndex,
+  sitemapMonth,
+  sitemapNews,
+} from "@/lib/api";
 import { XML } from "@/lib/cdn";
 import { at, LOCALES } from "@/lib/locale";
 import { absolute } from "@/lib/seo";
 import { imagesMap, newsMap, storiesMap, videosMap } from "@/lib/sitemaps";
-import { el, urlset } from "@/lib/xml";
+import { el, newest, urlset } from "@/lib/xml";
 
 export const dynamic = "force-dynamic";
 const VIDEO = ["video", "short", "youtube"];
@@ -18,12 +26,15 @@ export async function GET(_: Request, { params }: { params: Promise<{ name: stri
   }
   if (name === "pages.xml") {
     const urls: string[] = [];
+    // Home and the latest list change with every story; the others carry no date rather than a made-up one (S4).
+    const stories = newest((await sitemapIndex()).months.map((m) => m.modified_at));
     for (const locale of LOCALES) {
       const [nav, still] = await Promise.all([navigation(locale), pages(locale)]);
       urls.push(
-        ...["/", "/latest", "/video", "/shorts"].map(
-          (p) => `<url>${el("loc", absolute(at(locale, p)))}</url>`,
+        ...["/", "/latest"].map(
+          (p) => `<url>${el("loc", absolute(at(locale, p)))}${el("lastmod", stories)}</url>`,
         ),
+        ...["/video", "/shorts"].map((p) => `<url>${el("loc", absolute(at(locale, p)))}</url>`),
         ...nav.flatMap((n) => [n, ...n.children]).map((n) => `<url>${el("loc", absolute(n.path))}</url>`),
         ...still.results.map(
           (p) => `<url>${el("loc", absolute(p.path))}${el("lastmod", p.modified_at)}</url>`,

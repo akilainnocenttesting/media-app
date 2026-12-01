@@ -490,6 +490,11 @@ class StringsEn extends Strings {
   String get olderStories => 'Older stories';
 
   @override
+  String pageN(int n) {
+    return 'Page $n';
+  }
+
+  @override
   String get openInApp => 'Read more easily in the app';
 
   @override
@@ -537,7 +542,7 @@ class StringsEn extends Strings {
   String get searchLabel => 'Search the news';
 
   @override
-  String get searchPlaceholder => 'Stories, places, people or writers';
+  String get searchPlaceholder => 'Search stories…';
 
   @override
   String get searchGo => 'Search';
@@ -931,7 +936,7 @@ class StringsEn extends Strings {
       'This browser can\'t show notifications. On an iPhone, add the site to the home screen first.';
 
   @override
-  String get storiesRail => 'Stories now';
+  String get liveRail => 'Live now';
 
   @override
   String get seenStory => 'Seen';

@@ -150,17 +150,6 @@ class _FrontPageState extends ConsumerState<FrontPage> {
             grows(
               LiveRail(
                 live: loaded == null ? null : live,
-                // The day's stories after the live ones: the lead, then the newest, each once, with a picture.
-                stories: [
-                  for (final (i, x) in [...?loaded?.value.lead, ...?loaded?.value.latest].indexed)
-                    if (x.image != null &&
-                        [
-                              ...?loaded?.value.lead,
-                              ...?loaded?.value.latest,
-                            ].indexWhere((y) => y.id == x.id) ==
-                            i)
-                      x,
-                ].take(14).toList(),
                 seen: {
                   for (final r in ref.watch(historyStoriesProvider).value ?? const <ReadStory>[])
                     r.story.path,

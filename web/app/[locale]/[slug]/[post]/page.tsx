@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: a.seo.title,
     description: a.seo.description,
     others: a.translations,
-    og: `/og/${locale}/${a.slug}.png?v=${Date.parse(a.modified_at).toString(36)}-${site.theme.hash}`,
+    og: `/og/${locale}/${a.slug}.jpg?v=${Date.parse(a.modified_at).toString(36)}-${site.theme.hash}`,
     type: "article",
     article: {
       published: a.published_at,
@@ -60,11 +60,8 @@ export default async function Page(props: Props) {
         data={graph(
           newsArticle(site, a),
           ...(a.video || a.youtube_id ? [videoObject(site, a)] : []),
-          breadcrumbs([
-            { name: site.identity.brand_name, path: at(locale, "/") },
-            ...a.breadcrumbs,
-            { name: a.headline, path: a.path },
-          ]),
+          // Home → parent section → section → this story, from the API (S3).
+          breadcrumbs(a.breadcrumbs),
         )}
       />
       {a.is_live && <LiveRefresh label={words(locale)("newStories")} />}

@@ -1,4 +1,5 @@
 import "server-only";
+import { INSTALL, version } from "@/lib/icons";
 import type { Article, Card, Site } from "./api";
 import { env } from "./env";
 import { at, type Locale } from "./locale";
@@ -19,13 +20,36 @@ export function crops(site: Site, image: Card["image"]): string[] {
 const thumbnail = (site: Site, c: Pick<Card, "image" | "video" | "youtube_id">): string[] => [
   ...crops(site, c.image),
   ...(c.video?.poster ? [mediaUrl(site, c.video.poster)] : []),
-  ...(c.youtube_id ? [`https://i.ytimg.com/vi/${c.youtube_id}/hqdefault.jpg`] : []),
+  // YouTube's 1280 px frame first (Google asks for 1200 or more); its 480 px one exists for every video.
+  ...(c.youtube_id
+    ? [
+        `https://i.ytimg.com/vi/${c.youtube_id}/maxresdefault.jpg`,
+        `https://i.ytimg.com/vi/${c.youtube_id}/hqdefault.jpg`,
+      ]
+    : []),
 ];
 export const duration = (ms: number | null) =>
   ms ? `PT${Math.floor(ms / 60_000)}M${Math.round(ms / 1000) % 60}S` : undefined;
 
+/** The symbol's square renditions and their sizes (backend site_config/logos.py SIZES), largest first. */
+const RENDITIONS: [string, number][] = [
+  ["large", 512],
+  ["3x", 192],
+  ["2x", 128],
+];
+/**
+ * The publisher (S2). Its logo is the database's: the uploaded symbol's largest square rendition, with that
+ * rendition's own size; until a symbol is uploaded, the site's 512 px icon drawn from the brand's initial
+ * (ADR-0053). Either way at least 112 px. Policies only where the publisher has such a page: ethics, masthead and
+ * ownership pages do not exist yet.
+ */
+function logoOf(site: Site) {
+  const png = site.identity.symbol?.png ?? {};
+  const [key, size] = RENDITIONS.find(([k]) => png[k]) ?? ["", INSTALL];
+  const url = key ? absolute(png[key] ?? "") : absolute(`/icons/${version(site)}/icon-${INSTALL}.png`);
+  return { "@type": "ImageObject", url, width: size, height: size };
+}
 export function organization(site: Site, locale: Locale = "sw") {
-  const logo = site.identity.symbol ?? site.identity.wordmark_light;
   // The brand's own line in the reader's language (Google recommends a description); absent if not written.
   const description = (locale === "en" ? site.identity.tagline_en : site.identity.tagline_sw)?.trim();
   return {
@@ -34,16 +58,7 @@ export function organization(site: Site, locale: Locale = "sw") {
     name: site.identity.brand_name,
     url: absolute("/"),
     ...(description ? { description } : {}),
-    ...(logo
-      ? {
-          logo: {
-            "@type": "ImageObject",
-            url: absolute(logo.png["3x"] ?? Object.values(logo.png)[0] ?? ""),
-            width: logo.width,
-            height: logo.height,
-          },
-        }
-      : {}),
+    logo: logoOf(site),
     ...(site.seo.same_as.length ? { sameAs: site.seo.same_as } : {}),
     publishingPrinciples: absolute("/editorial-policy"),
     correctionsPolicy: absolute("/corrections"),
@@ -65,6 +80,22 @@ export const breadcrumbs = (items: { name: string; path: string }[]) => ({
     name: item.name,
     item: absolute(item.path),
   })),
+});
+/** CollectionPage and the stories on it as an ItemList (S8): a list page never claims to be the stories. */
+export const collection = (path: string, name: string, list: Pick<Card, "path">[], page = 1) => ({
+  "@type": "CollectionPage",
+  "@id": absolute(path),
+  url: absolute(path),
+  name,
+  mainEntity: {
+    "@type": "ItemList",
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    numberOfItems: list.length,
+    itemListElement: list.map((c, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(c.path) })),
+  },
+  ...(page > 1
+    ? { isPartOf: { "@type": "CollectionPage", "@id": absolute(path.split("?")[0] ?? path) } }
+    : {}),
 });
 export function videoObject(site: Site, c: Card) {
   const embed = c.youtube_id ? `https://www.youtube-nocookie.com/embed/${c.youtube_id}` : undefined;
@@ -95,7 +126,14 @@ export function newsArticle(site: Site, a: Article) {
     inLanguage: a.locale,
     articleSection: a.category.name,
     ...(a.tags.length ? { keywords: a.tags.map((x) => x.name) } : {}),
-    isAccessibleForFree: true,
+    // A story for subscribers says so, and which part is theirs (S7, ADR-0054): Google's paywalled-content markup,
+    // so the opening everyone sees is not taken for the whole story or for cloaking.
+    ...(a.locked
+      ? {
+          isAccessibleForFree: false,
+          hasPart: { "@type": "WebPageElement", isAccessibleForFree: false, cssSelector: ".paywalled" },
+        }
+      : { isAccessibleForFree: true }),
     ...(a.correction_note ? { correction: a.correction_note } : {}),
   };
   if (!live) return { "@type": "NewsArticle", ...common, wordCount: blocksText(a.body).split(/\s+/).length };

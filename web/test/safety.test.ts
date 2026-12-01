@@ -176,7 +176,8 @@ test("which skeleton an address wears", () => {
     "home",
     "front",
     "front",
-    "front",
+    // Not a section front: no breaking banner (U1), so a skeleton of its own.
+    "latest",
     "article",
     "list",
     "story",

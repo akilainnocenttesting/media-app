@@ -143,6 +143,22 @@ test("every status change is a decision by the right person", async () => {
   await expect(editor.getByText("SW: /biashara/bandari-ya-tanga-yapokea-meli-mpya")).toBeVisible();
 });
 
+test("a headline that nearly repeats a story of the last 30 days is pointed out", async () => {
+  await settled(editor, "/content");
+  await editor.getByRole("button", { name: "New post" }).first().click();
+  const dialog = editor.getByRole("dialog");
+  await dialog.getByLabel("Headline").fill(`${HEADLINE} leo`);
+  await dialog.getByLabel("Category").selectOption({ label: "Business" });
+  await dialog.getByRole("button", { name: "Start writing" }).click();
+  await editor.waitForURL(/content\/[0-9a-f-]{36}$/);
+  await editor.getByRole("tab", { name: "SEO" }).click();
+  await expect(editor.getByText(/nearly identical headline or address/)).toBeVisible();
+  // The twin is one click away, so the editor can see whether it is the same story.
+  await expect(editor.getByRole("link", { name: HEADLINE, exact: true })).toHaveAttribute("href", address);
+  // The suite is serial: the next tests go on with the published story, so the editor goes back to it.
+  await settled(editor, address);
+});
+
 test("a change to a live article waits until it is published", async () => {
   await editor.getByLabel("Standfirst").fill("Meli kubwa kabisa kuwahi kufika.");
   await saved(editor);

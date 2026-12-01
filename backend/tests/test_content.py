@@ -381,7 +381,20 @@ def test_a_changed_slug_redirects(editor, cat):
 def test_two_posts_with_one_headline_get_different_addresses(editor, cat):
     for _ in range(3):
         f.go(editor, f.post(editor, cat), "publish")
-    assert Publication.objects.values("path").distinct().count() == 3
+    # Readable, never a hex tail.
+    assert sorted(Publication.objects.values_list("path", flat=True)) == [
+        "/habari/kichwa-cha-habari",
+        "/habari/kichwa-cha-habari-2",
+        "/habari/kichwa-cha-habari-3",
+    ]
+
+
+def test_a_numbered_address_stays_within_its_length():
+    from newsplatform.seo.paths import first_free, numbered
+
+    long = "a" * 99 + "b"
+    assert [len(s) for s in list(numbered(long))[:3]] == [100, 100, 100]
+    assert first_free("habari", {"habari", "habari-2"}.__contains__) == "habari-3"
 
 
 @pytest.mark.parametrize(

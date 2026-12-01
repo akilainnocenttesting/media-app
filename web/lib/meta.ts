@@ -40,7 +40,7 @@ export function metaOf({
   for (const o of others) languages[o.locale] = absolute(o.path);
   // Readers of neither language are shown the default one, when it exists.
   languages["x-default"] = languages.sw ?? absolute(path);
-  const image = absolute(og ?? `/og/${locale}/site.png?v=${site.theme.hash}`);
+  const image = absolute(og ?? `/og/${locale}/site.jpg?v=${site.theme.hash}`);
   return {
     metadataBase: new URL(env.site),
     title: full,
@@ -66,7 +66,7 @@ export function metaOf({
       url: absolute(path),
       siteName: name,
       locale: locale === "en" ? "en_GB" : "sw_TZ",
-      images: [{ url: image, width: 1200, height: 630, alt: title ?? name }],
+      images: [{ url: image, width: 1200, height: 630, type: "image/jpeg", alt: title ?? name }],
       ...(type === "article" && article
         ? {
             type: "article" as const,

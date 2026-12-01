@@ -148,6 +148,7 @@ Class | Method | HTTP request | Description
  - [CommentLiked](doc/CommentLiked.md)
  - [CommentPage](doc/CommentPage.md)
  - [CommentsEnum](doc/CommentsEnum.md)
+ - [Crumb](doc/Crumb.md)
  - [DefaultLocaleEnum](doc/DefaultLocaleEnum.md)
  - [Deletion](doc/Deletion.md)
  - [EngineEnum](doc/EngineEnum.md)

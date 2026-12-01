@@ -37,6 +37,14 @@ export default async function Page({ params }: { params: Promise<{ locale: Local
         <HomeView locale={locale} known={front ?? undefined} />
       </Part>
       <Part kind="front">
+        <Frame locale={locale} path={at(locale, "/latest")} place="home" view={view} asFront>
+          <Wide>
+            <PageHead hidden />
+            {feed(true)}
+          </Wide>
+        </Frame>
+      </Part>
+      <Part kind="latest">
         <Frame locale={locale} path={at(locale, "/latest")} place="home" view={view}>
           <Wide>
             <PageHead hidden />
@@ -45,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ locale: Local
         </Frame>
       </Part>
       <Part kind="section" paths={parents.join(" ")}>
-        <Frame locale={locale} path={at(locale, "/latest")} place="home" view={view}>
+        <Frame locale={locale} path={at(locale, "/latest")} place="home" view={view} asFront>
           <Wide>
             <PageHead hidden>
               <Subsections />
@@ -100,7 +108,7 @@ export default async function Page({ params }: { params: Promise<{ locale: Local
         <ArticleView env={view} zone={site.localization.timezone} related={[]} path="" />
       </Part>
       <Part kind="video">
-        <VideoView locale={locale} list={none(12)} />
+        <VideoView locale={locale} list={none(12)} found={[]} here={at(locale, "/video")} page={1} />
       </Part>
       <Part kind="explore">
         <ExploreView

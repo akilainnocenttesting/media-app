@@ -2318,7 +2318,7 @@
                     "breadcrumbs": {
                         "type": "array",
                         "items": {
-                            "$ref": "#/components/schemas/PublicCategory"
+                            "$ref": "#/components/schemas/Crumb"
                         }
                     },
                     "tags": {
@@ -2442,10 +2442,17 @@
                     },
                     "author": {
                         "$ref": "#/components/schemas/PublicAuthor"
+                    },
+                    "breadcrumbs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Crumb"
+                        }
                     }
                 },
                 "required": [
                     "author",
+                    "breadcrumbs",
                     "next_cursor",
                     "results"
                 ]
@@ -2653,9 +2660,16 @@
                     },
                     "category": {
                         "$ref": "#/components/schemas/PublicCategoryDetail"
+                    },
+                    "breadcrumbs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Crumb"
+                        }
                     }
                 },
                 "required": [
+                    "breadcrumbs",
                     "category",
                     "next_cursor",
                     "results"
@@ -2900,6 +2914,21 @@
                 ],
                 "type": "string",
                 "description": "* `open` - open\n* `verified` - verified\n* `premoderated` - premoderated\n* `closed` - closed"
+            },
+            "Crumb": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "path"
+                ]
             },
             "DefaultLocaleEnum": {
                 "enum": [
@@ -4946,9 +4975,16 @@
                     },
                     "story": {
                         "$ref": "#/components/schemas/PublicStory"
+                    },
+                    "breadcrumbs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Crumb"
+                        }
                     }
                 },
                 "required": [
+                    "breadcrumbs",
                     "next_cursor",
                     "results",
                     "story"
@@ -5012,9 +5048,16 @@
                     },
                     "tag": {
                         "$ref": "#/components/schemas/PublicLabel"
+                    },
+                    "breadcrumbs": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Crumb"
+                        }
                     }
                 },
                 "required": [
+                    "breadcrumbs",
                     "next_cursor",
                     "results",
                     "tag"

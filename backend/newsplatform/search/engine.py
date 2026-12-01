@@ -18,6 +18,7 @@ from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from newsplatform.common.errors import DomainError
 from newsplatform.content import selectors
 from newsplatform.content.models import Publication
 from newsplatform.search import client, mapping
@@ -122,8 +123,9 @@ def _decode(cursor: str | None) -> tuple[list[Any] | None, int]:
         if not isinstance(values, list) or not isinstance(page, int) or page < 1:
             raise ValueError
         return values, page
-    except ValueError, TypeError, json.JSONDecodeError:
-        return None, 1
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        # As every list's: a cursor we did not give is refused (400), and the website shows its 404 page.
+        raise DomainError("Invalid cursor", code="invalid_cursor") from exc
 
 
 # ----------------------------------------------------------------------------------------------------

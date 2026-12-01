@@ -72,3 +72,12 @@
   word-break: normal;
   hyphens: manual;
 }
+/* U3: a word is never split or clipped mid-letter; one wider than the line ends in an ellipsis of its own. */
+.rail-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}

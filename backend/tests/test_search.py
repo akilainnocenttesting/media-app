@@ -11,6 +11,7 @@ import pytest
 from django.test import Client
 from django.utils import timezone
 
+from newsplatform.common.errors import DomainError
 from newsplatform.content import publishing, services, tasks
 from newsplatform.content.models import Publication
 from newsplatform.search import client, engine, indexing, mapping
@@ -191,8 +192,10 @@ def test_a_word_spelled_right_does_not_mark_its_look_alikes():
     assert engine.plain_marks(engine.segments(f"{engine.HIT}Ufaransa{engine.END}"), "ufaránsa")[0]["hit"]
 
 
-def test_a_broken_cursor_starts_again():
-    assert engine._decode("not-a-cursor") == (None, 1)
+def test_a_broken_cursor_is_refused():
+    with pytest.raises(DomainError) as refused:
+        engine._decode("not-a-cursor")
+    assert refused.value.code == "invalid_cursor"
 
 
 # ---- the breaker ---------------------------------------------------------------------------------------------

@@ -40,7 +40,8 @@ test.describe("guest browsing", () => {
     const { article } = await places("sw");
     await page.setViewportSize(DESK);
     await page.goto(article ?? "");
-    await page.locator('header a[hreflang="en"]').click();
+    // In the story's own line (the header's language button moved to You → Language in e07bb41).
+    await page.locator('article a[hreflang="en"]').click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("article h1")).toBeVisible();
     await expect(page).toHaveURL(/\/en\//);
@@ -227,14 +228,27 @@ test.describe("space is for news", () => {
               return shown && line && (r.right > line.right + 1 || part.scrollWidth > part.clientWidth + 1);
             }).length,
             // If the time is not shown, the category wears its short name when it has one.
+            // Only lines that are drawn: one inside a part not shown at this width has nothing to fit.
             unshort: [...document.querySelectorAll("[data-meta]")].filter((p) => {
+              if (p.getBoundingClientRect().width === 0) return false;
               const time = p.querySelector("[data-time]")?.getBoundingClientRect();
               const hidden = time && time.top >= p.getBoundingClientRect().bottom - 1;
               const short = p.querySelector<HTMLElement>("[data-short]");
               return hidden && short?.hidden;
             }).length,
           }));
-          expect(found, `${name} at ${width}`).toEqual({
+          // Which lines, by their words, for the failure message.
+          const which = await page.evaluate(() =>
+            [...document.querySelectorAll("[data-meta]")]
+              .filter((p) => {
+                if (p.getBoundingClientRect().width === 0) return false;
+                const time = p.querySelector("[data-time]")?.getBoundingClientRect();
+                const hidden = time && time.top >= p.getBoundingClientRect().bottom - 1;
+                return hidden && p.querySelector<HTMLElement>("[data-short]")?.hidden;
+              })
+              .map((p) => `${p.textContent} (${Math.round(p.getBoundingClientRect().width)} px)`),
+          );
+          expect(found, `${name} at ${width}: ${which.join(" | ")}`).toEqual({
             wide: expect.any(Number),
             tall: 0,
             cut: 0,
@@ -363,20 +377,63 @@ test.describe("space is for news", () => {
     ).toBeGreaterThanOrEqual(0);
   });
 
-  test("the live rail: two lines under each ring, within 96 (R3)", async ({ page }) => {
+  test("U2: the live rail holds live coverage only; at a desk, one compact line", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
-    await page.goto("/");
-    const rail = page.locator("section:has(.rail-title)").first();
+    await ready(page, "/");
+    const rail = page.locator("section[data-stories]");
     if (!(await rail.count())) test.skip(true, "nothing live");
-    expect((await rail.boundingBox())?.height ?? 0).toBeLessThanOrEqual(96);
-    for (const title of await rail.locator(".rail-title").all()) {
-      const lines = await title.evaluate((e) =>
-        Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
-      );
-      expect(lines).toBeLessThanOrEqual(2);
-      expect(await title.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
-    }
+    const rings = rail.locator("li.story");
+    expect(await rings.count()).toBeGreaterThan(0);
+    for (const ring of await rings.all()) await expect(ring).toHaveAttribute("data-live", "");
+    await page.setViewportSize(DESK);
+    await expect(rings.first()).toBeHidden();
+    expect((await rail.boundingBox())?.height ?? 99).toBeLessThanOrEqual(48);
+    await expect(rail.getByText(/Mubashara sasa/i)).toBeVisible();
   });
+
+  for (const locale of ["sw", "en"] as const)
+    test(`the live rail: two lines under each ring, never cut inside a word (R3, U3): ${locale}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      // The seeded live coverage, as published: its own titles, the long Swahili words included.
+      const live = (await api(`types/live_blog?locale=${locale}`)).results as { rail_title: string }[];
+      expect(live.length, "the seed has live coverage").toBeGreaterThan(0);
+      await page.goto(locale === "sw" ? "/" : "/en");
+      const rail = page.locator("section:has(.rail-title)").first();
+      await expect(rail).toBeVisible();
+      expect((await rail.boundingBox())?.height ?? 0).toBeLessThanOrEqual(96);
+      const shown = await rail.locator(".rail-title").evaluateAll((titles) =>
+        titles.map((e) => {
+          const words = [...e.querySelectorAll<HTMLElement>(".rail-word")];
+          const box = e.getBoundingClientRect();
+          return {
+            text: words.map((w) => w.textContent).join(" "),
+            lines: Math.round(box.height / parseFloat(getComputedStyle(e).lineHeight)),
+            // A word on two lines is split; one wider than its box is clipped unless it ends in "…".
+            split: words.filter((w) => w.getClientRects().length > 1).length,
+            clipped: words.filter(
+              (w) => w.scrollWidth > w.clientWidth + 1 && getComputedStyle(w).textOverflow !== "ellipsis",
+            ).length,
+            outside: words.filter((w) => {
+              const r = w.getBoundingClientRect();
+              return r.top < box.bottom - 1 && (r.left < box.left - 1 || r.right > box.right + 1);
+            }).length,
+          };
+        }),
+      );
+      const titles = live.map((c) => c.rail_title);
+      for (const s of shown) expect(titles, "a seeded live title").toContain(s.text);
+      for (const s of shown)
+        expect(s, s.text).toEqual({
+          text: s.text,
+          lines: expect.any(Number),
+          split: 0,
+          clipped: 0,
+          outside: 0,
+        });
+      for (const s of shown) expect(s.lines, s.text).toBeLessThanOrEqual(2);
+    });
 });
 
 test.describe("accessible", () => {
@@ -446,5 +503,103 @@ test.describe("YouTube", () => {
     expect(asked.filter((u) => !u.includes("i.ytimg.com"))).toEqual([]);
     await page.locator('[data-do="youtube"]').first().click();
     await expect(page.locator('iframe[src^="https://www.youtube-nocookie.com/embed/"]')).toBeVisible();
+  });
+});
+
+for (const locale of ["sw", "en"] as const)
+  test(`U5: at 320 px the search hint fits and the button is inside the field (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const { search } = await places(locale);
+    await ready(page, search ?? "/search");
+    const field = page.locator("form[data-search] #q");
+    const fits = await field.evaluate((el: HTMLInputElement) => {
+      const style = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D;
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return { text: el.placeholder, width: ctx.measureText(el.placeholder).width, room };
+    });
+    expect(fits.text.length, "a short hint").toBeLessThanOrEqual(20);
+    expect(fits.width, `"${fits.text}" fits`).toBeLessThanOrEqual(fits.room);
+    const box = await page.locator("form[data-search] > div").first().boundingBox();
+    const go = page.locator("form[data-search] button[type=submit]");
+    await expect(go).toHaveAccessibleName(/.+/);
+    const b = await go.boundingBox();
+    expect(box && b && b.x >= box.x && b.x + b.width <= box.x + box.width + 0.5, "inside the field").toBe(
+      true,
+    );
+  });
+
+test("U7: every section tile has its picture or the designed fallback, never a blank box", async ({
+  page,
+}) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const { search } = await places("sw");
+    await ready(page, search ?? "/search");
+    const tiles = page.locator('main a.group.h-32[href^="/"]');
+    expect(await tiles.count()).toBeGreaterThan(4);
+    for (const tile of await tiles.all()) {
+      const dressed = await tile.evaluate((a) => !!a.querySelector("img, [data-fallback] svg"));
+      expect(dressed, `${await tile.getAttribute("href")} (${scheme})`).toBe(true);
+    }
+  }
+});
+
+for (const locale of ["sw", "en"] as const)
+  test(`U7: no two Gundua tiles wear the same picture: ${locale}`, async ({ page }) => {
+    const { search } = await places(locale);
+    await ready(page, search ?? "/search");
+    const pictures = await page
+      .locator('main a.group.h-32[href^="/"][data-picture]')
+      .evaluateAll((tiles) => tiles.map((a) => (a as HTMLElement).dataset.picture));
+    expect(pictures.length, "tiles with pictures").toBeGreaterThan(3);
+    expect(new Set(pictures).size, pictures.join(" ")).toBe(pictures.length);
+  });
+
+test("S10: a card coming into view is never faded: its grey text keeps AA at every frame", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await ready(page, "/");
+  // A card whose top is just inside the bottom of the screen: the moment the entrance animation is half done.
+  const faded = await page.evaluate(async () => {
+    const card = [...document.querySelectorAll<HTMLElement>('main [data-card]:not([data-card="lead"])')].find(
+      (c) => c.getBoundingClientRect().top > innerHeight,
+    );
+    if (!card) return "no card below the first screen";
+    scrollBy(0, card.getBoundingClientRect().top - innerHeight + 40);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let opacity = 1;
+    for (let el: HTMLElement | null = card.querySelector("time"); el; el = el.parentElement)
+      opacity *= Number(getComputedStyle(el).opacity);
+    return opacity;
+  });
+  expect(faded).toBe(1);
+});
+
+test.describe("U4: rows of tabs", () => {
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
+    test("no arrows: the row swipes, and fades where it goes on", async ({ page }) => {
+      await ready(page, "/");
+      await expect(page.locator("[data-tabs-go]:visible")).toHaveCount(0);
+      const fade = await page.locator("[data-tabs] > ul").evaluate((u) => getComputedStyle(u).maskImage);
+      expect(fade).toContain("gradient");
+    });
+  });
+  test("with a mouse, an arrow never covers a tab's words", async ({ page }) => {
+    await page.setViewportSize({ width: 600, height: 800 });
+    await ready(page, "/");
+    const arrow = page.locator('[data-tabs] [data-tabs-go="1"]');
+    test.skip(!(await arrow.isVisible()), "every tab fits at this width");
+    const covered = await page.evaluate(() => {
+      const go = document.querySelector('[data-tabs] [data-tabs-go="1"]')?.getBoundingClientRect();
+      const row = (document.querySelector("[data-tabs] > ul") as HTMLElement).getBoundingClientRect();
+      return go ? row.right - go.left : 0;
+    });
+    expect(covered, "px of tabs under the arrow").toBeLessThanOrEqual(0.5);
   });
 });

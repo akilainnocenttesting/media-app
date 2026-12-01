@@ -51,12 +51,108 @@ for (const locale of ["sw", "en"] as const)
         live: "LiveBlogPosting",
         author: "ProfilePage",
         "video-story": "VideoObject",
-        shorts: "VideoObject",
-        category: "BreadcrumbList",
+        shorts: "ItemList",
+        video: "ItemList",
+        category: "CollectionPage",
+        tag: "CollectionPage",
+        latest: "CollectionPage",
       };
       if (wanted[name]) expect(types, name).toContain(wanted[name]);
+      // S5: a watch page has exactly one VideoObject; a list of videos has none, only the list.
+      const videos = types.filter((t) => t === "VideoObject").length;
+      if (name === "video-story") expect(videos, name).toBe(1);
+      if (["shorts", "video", "category", "tag", "latest", "home"].includes(name))
+        expect(videos, name).toBe(0);
     }
   });
+
+test("S3: each page's BreadcrumbList is the API's trail, Home first and the page last", async ({
+  request,
+}) => {
+  const crumbs = (html: string) =>
+    [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+      .flatMap((m) => {
+        const data = JSON.parse(m[1] ?? "");
+        return (data["@graph"] ?? [data]) as {
+          "@type": string;
+          itemListElement?: { name: string; item: string }[];
+        }[];
+      })
+      .find((x) => x["@type"] === "BreadcrumbList")
+      ?.itemListElement?.map((i) => ({
+        name: i.name,
+        path: new URL(i.item).pathname.replace(/(.)\/$/, "$1"),
+      }));
+  for (const locale of ["sw", "en"] as const) {
+    const at = await places(locale);
+    const last = (path: string) => path.split("/").at(-1);
+    const pages: [string, string | undefined, string][] = [
+      ["article", at.article, `articles/${last(at.article)}`],
+      ["category", at.category, `categories/${last(at.category)}`],
+      ["tag", at.tag, `tags/${last(at.tag ?? "")}`],
+      ["author", at.author, `authors/${last(at.author)}`],
+      ["cluster", at.cluster, `stories/${last(at.cluster ?? "")}`],
+    ];
+    for (const [name, path, endpoint] of pages) {
+      if (!path) continue;
+      const trail = (await api(`${endpoint}?locale=${locale}`)).breadcrumbs as {
+        name: string;
+        path: string;
+      }[];
+      expect(trail[0], `${locale} ${name}`).toEqual({
+        name: locale === "sw" ? "Nyumbani" : "Home",
+        path: locale === "sw" ? "/" : "/en",
+      });
+      expect(trail.at(-1)?.path, `${locale} ${name}`).toBe(path);
+      if (name === "article") expect(trail.length, "Home, section, story at least").toBeGreaterThanOrEqual(3);
+      expect(crumbs(await (await request.get(path)).text()), `${locale} ${name}`).toEqual(trail);
+    }
+  }
+});
+
+test("S8: an older page of a list is its own canonical, numbered, followed and never indexed", async ({
+  request,
+}) => {
+  // Lists the API says go on: the latest, a section with older stories, and the videos when the seed has more
+  // than a page of them (a list of one page has no "next", which is checked too).
+  const nav = (await api("navigation?locale=sw")) as { slug: string; path: string }[];
+  let section = "";
+  for (const n of nav)
+    if ((await api(`categories/${n.slug}?locale=sw`)).next_cursor) {
+      section = n.path;
+      break;
+    }
+  expect(section, "a section with older stories").not.toBe("");
+  const lists: [string, string, boolean][] = [
+    ["category", section, true],
+    ["latest", "/latest", true],
+    ["video", "/video", Boolean((await api("types/video?locale=sw")).next_cursor)],
+  ];
+  for (const [name, path, more] of lists) {
+    const first = await (await request.get(path)).text();
+    const next = /<a href="([^"]+\?cursor=[^"]+)" rel="next"/.exec(first)?.[1]?.replaceAll("&amp;", "&");
+    if (!more) {
+      expect(next, `${name}: one page, no next`).toBeUndefined();
+      continue;
+    }
+    expect(next, `${name} has older stories`).toMatch(/[?&]page=2$/);
+    const html = await (await request.get(next ?? "")).text();
+    const headOf = html.slice(0, html.indexOf("</head>"));
+    expect(headOf, name).toContain(
+      `<link rel="canonical" href="http://localhost:3000${next?.replaceAll("&", "&amp;")}"`,
+    );
+    expect(/<meta name="robots" content="([^"]+)"/.exec(headOf)?.[1], name).toBe("noindex, follow");
+    expect(/<title>([^<]+)<\/title>/.exec(headOf)?.[1], name).toContain("Ukurasa wa 2");
+    // The other language's older pages are read with another cursor: no counterpart is claimed.
+    expect(headOf, name).not.toMatch(/hrefLang="en"/i);
+    // Its stories stay reachable by plain links.
+    expect([...html.matchAll(/<a href="\/[^"?]+\/[^"?]+"/g)].length, name).toBeGreaterThan(5);
+    const [data] = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) =>
+      structured.parse(JSON.parse(m[1] ?? "")),
+    );
+    expect(JSON.stringify(data), name).toContain('"isPartOf"');
+  }
+});
 
 test("the other language's page points back", async ({ request }) => {
   const { article } = await places("sw");
@@ -144,7 +240,7 @@ test("a browser runs the page under the policy without a single violation", asyn
   for (const path of ["/", article, video, live, "/en"]) if (path) await ready(page, path);
   // Moving inside the site parses a document through the Trusted Types policy.
   await ready(page, "/");
-  await page.locator("main a[href^='/']").first().click();
+  await page.locator("main a[href^='/']:visible").first().click();
   await page.waitForLoadState("networkidle");
   expect(refused).toEqual([]);
 });
@@ -205,18 +301,77 @@ test("app links are served here, as the API says them", async ({ request }) => {
   }
 });
 
-test("share images, in the published theme", async ({ request }) => {
+/** Width and height from a JPEG's start-of-frame marker. */
+function jpegSize(b: Buffer): [number, number] {
+  let i = 2;
+  while (i < b.length) {
+    const marker = b.readUInt16BE(i);
+    if (marker >= 0xffc0 && marker <= 0xffc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return [0, 0];
+}
+test("S6: share images, in the published theme: JPEG, 1200 × 630, at most 150 KB, kept", async ({
+  request,
+}) => {
   const { article } = await places("sw");
   const html = await (await request.get(article ?? "")).text();
   const [og] = head(html, /<meta property="og:image" content="http:\/\/localhost:3000([^"]+)"/g);
-  for (const path of [og?.replaceAll("&amp;", "&"), "/og/en/site.png"]) {
+  expect(head(html, /<meta property="og:image:type" content="([^"]+)"/g)).toEqual(["image/jpeg"]);
+  // The article's own picture is the heaviest case; the site's card is the plainest.
+  for (const path of [og?.replaceAll("&amp;", "&"), "/og/en/site.jpg"]) {
     const res = await request.get(path ?? "");
-    expect(res.headers()["content-type"]).toBe("image/png");
-    const png = await res.body();
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    expect(res.headers()["content-type"], path).toBe("image/jpeg");
+    expect(res.headers()["cache-control"], path).toContain("public");
+    const jpg = await res.body();
+    expect([jpg[0], jpg[1]], path).toEqual([0xff, 0xd8]);
+    expect(jpegSize(jpg), path).toEqual([1200, 630]);
+    expect(jpg.length, path).toBeLessThanOrEqual(150 * 1024);
   }
-  expect((await request.get("/og/sw/hakuna.png")).status()).toBe(404);
-  expect((await request.get("/og/sw/..%2f..%2fetc.png")).status()).toBe(404);
+  const old = await request.get("/og/sw/site.png?v=1", { maxRedirects: 0 });
+  expect([old.status(), old.headers().location]).toEqual([301, "/og/sw/site.jpg?v=1"]);
+  expect((await request.get("/og/sw/hakuna.jpg")).status()).toBe(404);
+  expect((await request.get("/og/sw/..%2f..%2fetc.jpg")).status()).toBe(404);
+});
+
+test("S1: the icons every page names are there, of the right type, from the brand", async ({
+  page,
+  request,
+}) => {
+  const all = await places("sw");
+  const named = new Set<string>();
+  for (const [name, path] of Object.entries(all)) {
+    if (!path) continue;
+    const html = await (await request.get(path)).text();
+    const tags = head(
+      html.slice(0, html.indexOf("</head>")),
+      /<link (rel="(?:icon|apple-touch-icon)"[^>]*)>/g,
+    );
+    expect(
+      tags.filter((t) => t.includes('rel="apple-touch-icon"')),
+      name,
+    ).toHaveLength(1);
+    expect(tags.length, name).toBe(6);
+    for (const t of tags) named.add(/href="([^"]+)"/.exec(t)?.[1] ?? "");
+  }
+  for (const href of [...named, "/favicon.ico", "/apple-touch-icon.png"]) {
+    const res = await request.get(href);
+    expect(res.status(), href).toBe(200);
+    const type = href.endsWith(".ico") ? "image/x-icon" : "image/png";
+    expect(res.headers()["content-type"], href).toBe(type);
+    const body = await res.body();
+    if (type === "image/png") {
+      const size = Number(/icon-(\d+)\.png$/.exec(href)?.[1] ?? 180); // apple-touch-icon: 180
+      expect([body.readUInt32BE(16), body.readUInt32BE(20)], href).toEqual([size, size]);
+    } else expect(body.readUInt16LE(4), "images in the .ico").toBe(3);
+  }
+  // No page asks for an icon that is not there (Lighthouse: errors in the console = 0).
+  const missing: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() === 404 && /icon|favicon/.test(r.url())) missing.push(r.url());
+  });
+  for (const path of Object.values(all)) if (path) await ready(page, path);
+  expect(missing).toEqual([]);
 });
 
 test("old addresses move for good: 301, once", async ({ request }) => {

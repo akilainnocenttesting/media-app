@@ -49,7 +49,8 @@ export function Paywall({
       data-paywall={post}
       data-locale={locale}
       aria-labelledby="paywall-title"
-      className="paywall relative flex flex-col items-center gap-4 text-center"
+      // `paywalled` is what the article's structured data names as the part for subscribers (ADR-0054).
+      className="paywall paywalled relative flex flex-col items-center gap-4 text-center"
     >
       <div className="paywall-card relative w-full overflow-hidden rounded-xl border border-border bg-surface px-6 pt-10 pb-7 shadow-xl sm:px-10">
         <span aria-hidden className="paywall-glow" />

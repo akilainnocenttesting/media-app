@@ -77,6 +77,10 @@ def identity_body(who: Identity) -> dict[str, Any]:
     }
 
 
+# The website's icons at the addresses browsers ask for without being told (web/lib/icons.tsx).
+BY_NAME = ("/favicon.ico", "/apple-touch-icon.png")
+
+
 def manifest(locale: str) -> dict[str, Any]:
     from newsplatform.site_config.services import get_brand
 
@@ -237,8 +241,9 @@ def _write(
     def announce() -> None:
         from newsplatform.content.tasks import announce as send
 
-        # Every page carries the stylesheet's address, so every page is told.
-        send.delay(["brand"], [])
+        # Every page carries the stylesheet's and the icons' addresses, so every page is told. The two icons
+        # browsers ask for by name have no version in their address: the CDN is told to drop them (ADR-0053).
+        send.delay(["brand"], list(BY_NAME))
 
     transaction.on_commit(announce, robust=True)
     return number

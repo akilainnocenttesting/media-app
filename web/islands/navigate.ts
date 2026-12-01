@@ -48,6 +48,8 @@ export function kindOf(address: string): string | null {
   if (first === "video") return "video";
   if (first === "search") return /(^|&)q=[^&]/.test(query) ? "results" : "explore";
   if (first === "shorts") return "shorts";
+  // A front, but not a section's: it never carries the breaking banner (U1), so its skeleton does not either.
+  if (first === "latest") return "latest";
   if (first === "saved" || first === "profile") return null;
   return STILL.test(first) ? "still" : "front";
 }

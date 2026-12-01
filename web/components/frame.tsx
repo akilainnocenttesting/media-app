@@ -11,7 +11,7 @@ import {
   Play,
   Search,
 } from "@news/ui/icons";
-import { type CardData, type NewsEnv, Wordmark } from "@news/ui/news";
+import { type CardData, CountParts, type NewsEnv, Wordmark } from "@news/ui/news";
 import type { ReactNode } from "react";
 import type { Nav, Site } from "@/lib/api";
 import { authMethods, home, navigation, pages, site as readSite } from "@/lib/api";
@@ -234,6 +234,7 @@ export async function Frame({
   place,
   view,
   breaking,
+  asFront = false,
   back,
   bottom,
   title,
@@ -247,8 +248,10 @@ export async function Frame({
   /** The same page in the other language, when there is one (its link is in You → Language now). */
   other?: string;
   view: NewsEnv;
-  /** Breaking news; without it the frame asks for it itself, so every page shows it first. */
+  /** Breaking news; without it Home or a section front asks for it itself. */
   breaking?: CardData[];
+  /** Drawn as a section front (the skeleton of one): the breaking banner has its place (U1). */
+  asFront?: boolean;
   /** On a phone, an arrow back: to where one came from, or else here. Places of the foot have none. */
   back?: string;
   /** Instead of the places, as the article's actions are. */
@@ -261,16 +264,18 @@ export async function Frame({
   reading?: boolean;
   children: ReactNode;
 }) {
-  const [site, nav, foot, hot, ways] = await Promise.all([
+  const [site, nav, foot, ways] = await Promise.all([
     readSite(),
     navigation(locale),
     pages(locale),
-    breaking ?? breakingNow(locale, view.now),
     authMethods(),
   ]);
   const t = words(locale);
-  const front =
-    (path !== "" && bare(path) === "/") || bare(path) === "/latest" || nav.some((n) => n.path === path);
+  const home = path !== "" && bare(path) === "/";
+  const sectionFront = asFront || nav.some((n) => n.path === path || n.children.some((c) => c.path === path));
+  const front = home || bare(path) === "/latest" || sectionFront;
+  // U1: the breaking banner is for Home and the section fronts; never an article, author, search, static or error page.
+  const hot = home || sectionFront ? (breaking ?? (await breakingNow(locale, view.now))) : [];
   // The places of the foot are where one goes back to; everything else has a way back on a phone.
   const tab = PLACES.some(([, , p]) => at(locale, p) === path);
   const backTo = back ?? (front || tab ? undefined : at(locale, "/"));
@@ -413,6 +418,11 @@ export async function Frame({
       >
         {bottom ?? <Places locale={locale} place={place} />}
       </div>
+      {view.counts !== false && view.t.counts && (
+        <template data-count-parts>
+          <CountParts env={view} />
+        </template>
+      )}
     </div>
   );
 }

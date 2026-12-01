@@ -167,7 +167,7 @@ def check_code(challenge_id: str, code: str) -> str:
     with transaction.atomic():
         try:
             row = OtpChallenge.objects.select_for_update().filter(pk=challenge_id).first()
-        except ValueError, DomainError:
+        except (ValueError, DomainError):
             row = None
         now = timezone.now()
         if row is None or row.consumed_at or row.expires_at <= now:

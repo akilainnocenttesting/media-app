@@ -1,6 +1,19 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { manage } from "../helpers";
 import { expect, PHONE, places, ready, test } from "./helpers";
+
+/** Settings → Engagement → "Show views and readers from" (S11); null puts back the default (100). */
+const floor = (n: number | null) =>
+  manage(
+    "shell",
+    "-v0",
+    "-c",
+    `from newsplatform.site_config.models import SettingsSection as S
+r, _ = S.objects.get_or_create(key="engagement", defaults={"data": {}})
+r.data = {k: v for k, v in r.data.items() if k != "public_count_floor"} | (${n === null ? "{}" : `{"public_count_floor": ${n}}`})
+r.save()`,
+  );
 
 /** A number nobody else in this run uses: each test is a new reader. */
 const fresh = () => `78${String(Date.now() % 10_000_000).padStart(7, "0")}`;
@@ -74,18 +87,28 @@ test.describe("readers' accounts (ADR-0050)", () => {
     page,
   }) => {
     const { article } = await places("sw");
-    await ready(page, article ?? "/");
     const stats = page.locator("[data-stats]");
-    await expect(stats.locator('[data-n="views"]')).not.toHaveText("–");
-    await expect(stats.locator('[data-n="readers"]')).not.toHaveText("–");
-    await stats.getByRole("button").click();
-    await expect(page.getByRole("dialog", { name: "Waliosoma habari hii" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await ready(page, "/");
-    // On cards the counts are on the first line, never over the picture.
-    await expect(
-      page.locator('[data-counts]:not([hidden]) [data-c="views"]:not([hidden])').first(),
-    ).toBeVisible();
+    // S11: a story read a few times shows no count at the default floor (100), never "2".
+    await ready(page, article ?? "/");
+    await expect(stats.locator('[data-n="views"]').locator("..")).toBeHidden();
+    await expect(stats.locator('[data-n="readers"]').locator("..")).toBeHidden();
+    // From here every count is shown (Settings → Engagement → "Show views and readers from": 1).
+    floor(1);
+    try {
+      await ready(page, article ?? "/");
+      await expect(stats.locator('[data-n="views"]')).not.toHaveText("–");
+      await expect(stats.locator('[data-n="readers"]')).not.toHaveText("–");
+      await stats.getByRole("button").click();
+      await expect(page.getByRole("dialog", { name: "Waliosoma habari hii" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await ready(page, "/");
+      // On cards the counts are on the first line, never over the picture.
+      await expect(
+        page.locator('[data-counts]:not([hidden]) [data-c="views"]:not([hidden])').first(),
+      ).toBeVisible();
+    } finally {
+      floor(null);
+    }
   });
 
   test("the sheet is accessible, and closes with Escape", async ({ page }) => {
@@ -98,6 +121,29 @@ test.describe("readers' accounts (ADR-0050)", () => {
     expect(violations.map((v) => v.id)).toEqual([]);
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog[open]")).toHaveCount(0);
+  });
+
+  test("one tap asks for one code; a click elsewhere in the sheet asks for none (each may cost an SMS)", async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (new URL(r.url()).pathname === "/api/auth/code") asked.push(r.postData() ?? "");
+    });
+    await ready(page, "/profile");
+    await page.getByRole("button", { name: "Ingia" }).click();
+    const field = page.locator('[data-form="phone"] input[name=phone]');
+    await field.click();
+    await page.locator("#auth-title").click();
+    expect(asked, "clicks before a number is given").toEqual([]);
+    const phone = fresh();
+    await field.fill(phone);
+    await page.locator('[data-form="phone"] button[type=submit]').click();
+    await expect(page.locator("[data-local-code]")).toBeVisible();
+    await page.locator("#auth-code").click();
+    await page.locator("[data-code-lead]").click();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain(phone);
   });
 
   test("signing out from You", async ({ page }) => {

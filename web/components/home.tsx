@@ -8,6 +8,9 @@ import { Frame, Wide } from "./frame";
 import { JsonLd } from "./json-ld";
 import { type Maybe, none, Rail, River, Rows, Strip } from "./parts";
 
+/** How many of a section's stories Home shows before its "more" card (S9). */
+const HOME_SECTION = 4;
+
 /**
  * Without data it is its own skeleton. Breaking news and the live rail are never bones: the skeleton is told them
  * (`known`), from the same cached answer as Home, so nothing is put above the news when it arrives (V2).
@@ -41,23 +44,7 @@ export async function HomeView({
       <JsonLd data={graph(organization(site, locale), website(site, locale))} />
       <h1 className="sr-only">{site.identity.brand_name}</h1>
       <Wide className="lg:pt-4">
-        {told && (
-          <LiveRail
-            cards={cards(told.live)}
-            // The day's stories after the live ones: the lead, then the newest, each once, with a picture.
-            stories={
-              h
-                ? cards([...h.lead, ...h.latest])
-                    .filter((c, i, all) => c.image && all.findIndex((x) => x.id === c.id) === i)
-                    .slice(0, 14)
-                : []
-            }
-            env={view}
-            title={t("storiesRail")}
-            back={t("back")}
-            more={t("more")}
-          />
-        )}
+        {told && <LiveRail cards={cards(told.live)} env={view} title={t("liveRail")} />}
         <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-12 lg:pt-4">
           <LeadCard card={lead[0]} env={view} priority className="lg:col-span-6" />
           <div className="lg:col-span-3">
@@ -94,7 +81,9 @@ export async function HomeView({
           <section key={section.category.id} aria-label={section.category.name}>
             <SectionHeading title={section.category.name} href={section.category.path} env={view} />
             <Rail
-              list={cards(section.results)}
+              // S9: a section's top 4 on Home, then "more" to its own page: Home stays at about 70 stories
+              // (5 lead, 7 latest, 4 videos, 6 shorts, 4 for each section), whatever the day's volume.
+              list={cards(section.results.slice(0, HOME_SECTION))}
               env={view}
               title={section.category.name}
               href={section.category.path}

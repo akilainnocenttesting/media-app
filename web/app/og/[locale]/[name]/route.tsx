@@ -1,12 +1,25 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { article, orNull, site as readSite, type Site } from "@/lib/api";
 import { isLocale } from "@/lib/locale";
 import { crops, mediaUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 const SIZE = { width: 1200, height: 630 };
+/** WhatsApp shows no preview for a large image; Facebook and X take JPEG. The most this file may weigh (S6). */
+export const MOST = 150 * 1024;
+const QUALITIES = [82, 74, 66, 58, 50];
+/** The drawn card as a progressive JPEG, at the best quality that stays under MOST. */
+async function jpeg(png: Buffer): Promise<Buffer> {
+  let out = png;
+  for (const quality of QUALITIES) {
+    out = await sharp(png).flatten().jpeg({ quality, mozjpeg: true, progressive: true }).toBuffer();
+    if (out.length <= MOST) break;
+  }
+  return out;
+}
 const file = (name: string) => readFile(join(process.cwd(), "fonts", name));
 let fonts: Promise<[Buffer, Buffer]> | null = null;
 const load = () => {
@@ -39,8 +52,17 @@ const shorten = (text: string, most: number) =>
 /** What is shown when a page is shared: the picture, the words, the name, in the published theme (ADR-0046). */
 export async function GET(_: Request, { params }: { params: Promise<{ locale: string; name: string }> }) {
   const { locale, name } = await params;
-  const slug = /^([a-z0-9-]{1,120})\.png$/.exec(name)?.[1];
+  const [, slug, kind] = /^([a-z0-9-]{1,120})\.(jpg|png)$/.exec(name) ?? [];
   if (!slug || !isLocale(locale)) return new Response("Not found", { status: 404 });
+  // Addresses shared before S6 named a PNG: they move, once, to the JPEG.
+  if (kind === "png")
+    return new Response(null, {
+      status: 301,
+      headers: {
+        location: `/og/${locale}/${slug}.jpg${new URL(_.url).search}`,
+        "cache-control": "public, max-age=86400",
+      },
+    });
   const site = await readSite();
   const a = slug === "site" ? null : await orNull(article(locale, slug, `og:${slug}`));
   if (slug !== "site" && !a) return new Response("Not found", { status: 404 });
@@ -57,7 +79,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ locale: st
   const headline = shorten(a?.headline ?? brand_name, 120);
   const size = headline.length > 80 ? 52 : headline.length > 50 ? 60 : 68;
   const words = picture ? "#ffffff" : token("masthead-fg");
-  return new ImageResponse(
+  const drawn = new ImageResponse(
     <div
       style={{
         ...SIZE,
@@ -131,8 +153,15 @@ export async function GET(_: Request, { params }: { params: Promise<{ locale: st
         { name: "Newsreader", data: serif, weight: 600 },
         { name: "Inter", data: sans, weight: 500 },
       ],
-      // The address changes with the story and with the theme.
-      headers: { "cache-control": "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400" },
     },
   );
+  const body = await jpeg(Buffer.from(await drawn.arrayBuffer()));
+  return new Response(new Uint8Array(body), {
+    headers: {
+      "content-type": "image/jpeg",
+      "content-length": String(body.length),
+      // The address changes with the story and with the theme.
+      "cache-control": "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=86400",
+    },
+  });
 }

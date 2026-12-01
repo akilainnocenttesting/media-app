@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { validateXML } from "xmllint-wasm";
 import { atom, rss } from "@/lib/feeds";
 import { imagesMap, newsMap, storiesMap, videosMap } from "@/lib/sitemaps";
-import { index } from "@/lib/xml";
+import { index, newest } from "@/lib/xml";
 import { article, entry, site, video } from "./data";
 
 const xsd = (name: string) => readFileSync(new URL(`./xsd/${name}.xsd`, import.meta.url), "utf8");
@@ -92,5 +92,20 @@ describe("feeds", () => {
       // No schema describes them; not being well-formed is another error than having no declaration.
       expect(errors.filter((e) => !/No matching global|declaration/.test(e.message))).toEqual([]);
     }
+  });
+});
+
+describe("S4: a child's lastmod is the newest change among its addresses", () => {
+  test("the latest time is chosen by the clock, not by the text", () => {
+    expect(newest(["2026-11-01T10:00:00Z", "2026-11-03T09:00:00+03:00", "2026-11-02T00:00:00Z"])).toBe(
+      "2026-11-03T09:00:00+03:00",
+    );
+    // 09:00+03:00 is 06:00Z, earlier than 07:00Z although it reads later.
+    expect(newest(["2026-11-03T09:00:00+03:00", "2026-11-03T07:00:00Z"])).toBe("2026-11-03T07:00:00Z");
+  });
+  test("nothing known means no lastmod, never the time of writing", () => {
+    expect(newest([])).toBeUndefined();
+    expect(newest([null, undefined, "", "not a date"])).toBeUndefined();
+    expect(index([{ loc: "https://x/a.xml", modified: newest([]) }])).not.toContain("lastmod");
   });
 });

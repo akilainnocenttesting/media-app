@@ -1,7 +1,5 @@
 import { again, ask, begin, go, inside, replace } from "./navigate";
-import { paint as paintBell, register, toggle as toggleBell } from "./push";
 import { keep, kept, remember, unkeep } from "./store";
-import { playVideo, playYouTube, shorts, toggleShort, toggleSound } from "./video";
 
 const root = document.documentElement;
 const all = <E extends HTMLElement>(selector: string) => document.querySelectorAll<E>(selector);
@@ -80,10 +78,25 @@ const coverage = () => {
   live?.then((m) => m.reset());
 };
 
+// Players and the bell are their own chunks: most pages have no video, and the bell is not needed to read. The site
+// island stays under its 6 KB budget (contract.spec.ts).
+let player: Promise<typeof import("./video")> | null = null;
+const video = () => {
+  player ??= import("./video");
+  return player;
+};
+let bell: Promise<typeof import("./push")> | null = null;
+const push = () => {
+  bell ??= import("./push");
+  return bell;
+};
+// Pages arrived at in this tab: a player that comes after its page has gone attaches to nothing.
+let visit = 0;
+
 // ---- what is pressed ----
 const DO: Record<string, (b: HTMLElement) => void> = {
   scheme: () => wear(isDark() ? "light" : "dark"),
-  notify: (b) => void toggleBell(b as HTMLButtonElement, toast),
+  notify: (b) => void push().then((m) => m.toggle(b as HTMLButtonElement, toast)),
   share: async (b) => {
     const url = location.origin + (b.dataset.path ?? location.pathname);
     try {
@@ -122,10 +135,10 @@ const DO: Record<string, (b: HTMLElement) => void> = {
     live?.then((m) => m.show());
     scrollTo({ top: 0 });
   },
-  short: toggleShort,
-  mute: toggleSound,
-  video: playVideo,
-  youtube: playYouTube,
+  short: (b) => void video().then((m) => m.toggleShort(b)),
+  mute: () => void video().then((m) => m.toggleSound()),
+  video: (b) => void video().then((m) => m.playVideo(b)),
+  youtube: (b) => void video().then((m) => m.playYouTube(b)),
 };
 const hydrated = "__next_f" in window;
 // Pages gone through inside the site in this tab: the arrow back goes back only when there is somewhere to go.
@@ -272,7 +285,7 @@ function stories() {
 // ---- a row of sections that goes on ----
 // The sides with more are marked for the stylesheet (a fade), and their chevrons shown; a chevron goes most of a row on.
 function tabs() {
-  for (const row of all("[data-tabs], [data-rail]") as NodeListOf<HTMLElement>) {
+  for (const row of all("[data-tabs], [data-rail], [data-stories]") as NodeListOf<HTMLElement>) {
     const list = row.querySelector("ul");
     if (!list) continue;
     const mark = () => {
@@ -386,18 +399,31 @@ function arrive() {
     const ul = a.closest("ul");
     if (ul) ul.scrollLeft = a.offsetLeft - ul.clientWidth / 2 + a.offsetWidth / 2;
   }
-  stopShorts = [...all("[data-shorts]")].map(shorts);
+  const here = ++visit;
+  const lists = [...all("[data-shorts]")];
+  // Fetched as the page arrives, so a tap on a player never waits for it.
+  if (lists.length || document.querySelector('[data-do="video"], [data-do="youtube"]'))
+    void video().then((m) => {
+      if (here === visit) stopShorts = lists.map(m.shorts);
+    });
   fitMeta();
+  // Measured again once the fonts are in: a wider face can push the time onto the hidden line after the first fit.
+  void document.fonts?.ready.then(() => {
+    if (here === visit) fitMeta();
+  });
   stories();
   tabs();
   search();
   breaking();
   account();
   subscribe();
-  register();
-  void paintBell();
+  void push().then((m) => {
+    m.register();
+    return m.paint();
+  });
 }
 function leave() {
+  visit++;
   for (const stop of stopShorts) stop();
   stopShorts = [];
 }

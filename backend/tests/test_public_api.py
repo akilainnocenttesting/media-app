@@ -85,6 +85,9 @@ def test_every_endpoint_matches_its_documented_shape(editor, cat):
     live = published(editor, cat, "Mubashara", type="live_blog")
     published(editor, cat, "Haraka", breaking_until=timezone.now() + timedelta(hours=1))
     published(editor, cat, "YouTube", type="youtube", youtube_id="aqz-KE-bpKQ", youtube_seconds=635)
+    # More than lead and latest hold, so the section has stories of its own to show (U6).
+    for i in range(14):
+        published(editor, cat, f"Ziada {i}", minutes_ago=30 + i)
     author = editor.author.slug
     for locale in ("sw", "en"):
         suffix = "" if locale == "sw" else "-en"
@@ -127,10 +130,62 @@ def test_article_carries_everything_needed_to_render_it(editor, cat):
     body = get("articles/kichwa-sw").json()
     used = body["body"]["blocks"][1]["asset"]
     assert body["assets"][used]["kind"] == "image"
-    assert [b["slug"] for b in body["breadcrumbs"]] == ["habari"]
+    assert body["breadcrumbs"] == [
+        {"name": "Nyumbani", "path": "/"},
+        {"name": "Habari", "path": "/habari"},
+        {"name": "Siasa", "path": "/siasa"},
+        {"name": "Kichwa sw", "path": "/siasa/kichwa-sw"},
+    ]
     assert body["engagement"]["comments"] == "open"
     assert body["translations"] == [{"locale": "en", "path": "/en/siasa-en/kichwa-en"}]
     assert body["authors"][0]["path"] == f"/author/{editor.author.slug}"
+
+
+def test_breadcrumbs_lead_from_home_to_the_page_in_each_language(editor, cat):
+    """S3: Home → parent section → section → story, and Home → the tag, author or running story."""
+    full(editor, f.category("siasa", cat))
+    author = editor.author
+    en = get("articles/kichwa-en?locale=en").json()["breadcrumbs"]
+    assert en == [
+        {"name": "Home", "path": "/en"},
+        {"name": "habari en", "path": "/en/habari-en"},
+        {"name": "siasa en", "path": "/en/siasa-en"},
+        {"name": "Kichwa en", "path": "/en/siasa-en/kichwa-en"},
+    ]
+    root = published(editor, cat, "Juu")
+    assert [c["path"] for c in get(f"articles/{root.texts.get(locale='sw').slug}").json()["breadcrumbs"]] == [
+        "/",
+        "/habari",
+        f"/habari/{root.texts.get(locale='sw').slug}",
+    ]
+    assert get("categories/siasa").json()["breadcrumbs"] == [
+        {"name": "Nyumbani", "path": "/"},
+        {"name": "Habari", "path": "/habari"},
+        {"name": "Siasa", "path": "/siasa"},
+    ]
+    assert get("categories/habari-en?locale=en").json()["breadcrumbs"] == [
+        {"name": "Home", "path": "/en"},
+        {"name": "habari en", "path": "/en/habari-en"},
+    ]
+    assert get("tags/siasa?locale=en").json()["breadcrumbs"] == [
+        {"name": "Home", "path": "/en"},
+        {"name": "siasa en", "path": "/en/tag/siasa"},
+    ]
+    assert get("stories/uchaguzi").json()["breadcrumbs"] == [
+        {"name": "Nyumbani", "path": "/"},
+        {"name": "Uchaguzi", "path": "/story/uchaguzi"},
+    ]
+    assert get(f"authors/{author.slug}?locale=en").json()["breadcrumbs"] == [
+        {"name": "Home", "path": "/en"},
+        {"name": editor.display_name, "path": f"/en/author/{author.slug}"},
+    ]
+
+
+def test_an_article_published_before_s3_gets_the_whole_trail(editor, cat):
+    row = Publication.objects.get(post=full(editor, cat), locale="sw")
+    row.article = {**row.article, "breadcrumbs": []}
+    row.save()
+    assert [c["path"] for c in get("articles/kichwa-sw").json()["breadcrumbs"]] == ["/", "/habari", row.path]
 
 
 def test_related_links_point_only_at_public_pages(editor, cat):
@@ -336,6 +391,20 @@ def test_home_leads_with_pictures_and_never_repeats_them(editor, cat):
     assert len(lead) == 5
     assert not {"Nyeti", "Bila picha"} & set(lead)
     assert not set(lead) & set(latest)
+
+
+def test_a_story_is_on_home_once_where_it_ranks_highest(editor, cat):
+    hero = f.asset()
+    for i in range(30):
+        published(editor, cat, f"Habari {i}", hero=hero.pk, minutes_ago=i)
+    body = get("home").json()
+    shown = [c["id"] for k in ("lead", "latest", "videos") for c in body[k]]
+    shown += [c["id"] for s in body["sections"] for c in s["results"]]
+    assert len(shown) == len(set(shown)) == 29
+    # Lead first, then the river; the section has what neither showed, the newest of them first.
+    assert [len(body["lead"]), len(body["latest"])] == [5, 12]
+    [section] = body["sections"]
+    assert [c["headline"] for c in section["results"]] == [f"Habari {i}" for i in range(17, 29)]
 
 
 def test_breaking_and_live_end(editor, cat):

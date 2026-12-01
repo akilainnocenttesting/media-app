@@ -17,13 +17,15 @@
   font-weight: 400 700;
   font-display: swap;
 }
-/* The fallbacks have the same metrics, so nothing moves when the fonts arrive. */
+/* The fallbacks have the same metrics, so nothing moves when the fonts arrive. Measured in Chromium against the
+   real faces (width of a Swahili and English sample, ascent and descent): Arial on Windows and macOS, Liberation
+   (Arial's metrics) on Linux; Georgia, else Liberation Serif. */
 @font-face {
   font-family: "Inter Fallback";
-  src: local("Arial");
-  size-adjust: 107%;
-  ascent-override: 90%;
-  descent-override: 22%;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans");
+  size-adjust: 106.5%;
+  ascent-override: 91%;
+  descent-override: 22.5%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -33,6 +35,20 @@
   ascent-override: 78%;
   descent-override: 28%;
   line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Newsreader Fallback Linux";
+  src: local("Liberation Serif"), local("LiberationSerif");
+  size-adjust: 103%;
+  ascent-override: 71.8%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+/* The fallbacks come straight after the fonts: behind a generic family (system-ui, serif) they were never used,
+   and a headline rewrapped when the font arrived (CLS 0.18 on an article at the 300-post seed). */
+@theme {
+  --font-sans: "Inter Variable", "Inter Fallback", system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", "Newsreader Fallback", "Newsreader Fallback Linux", Georgia, serif;
 }
 
 @layer base {
@@ -48,7 +64,7 @@
   body {
     background: var(--color-bg);
     color: var(--color-text-primary);
-    font-family: var(--font-sans), "Inter Fallback", sans-serif;
+    font-family: var(--font-sans);
     font-size: var(--text-body-m);
     line-height: var(--text-body-m--line-height);
     -webkit-font-smoothing: antialiased;
@@ -58,7 +74,7 @@
   h2,
   h3,
   .font-serif {
-    font-family: var(--font-serif), "Newsreader Fallback", serif;
+    font-family: var(--font-serif);
   }
   h1,
   h2,
@@ -107,13 +123,13 @@
    Where the browser can tie an animation to the scroll (no script, no work on the main thread), a story rises into
    place as it comes into view. What is already on the first screen is at its end state from the start, so the
    largest paint is never delayed; where the browser cannot, or the reader asked for less motion, nothing moves. */
+/* Movement only, never opacity: a card entering at the bottom of the screen is mid-animation, and a fade there
+   drew its grey meta text at 66 % (#848689 on white, 3.65:1; S10). Text keeps its token's contrast at every frame. */
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(1.5rem) scale(0.985);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
@@ -187,8 +203,13 @@
   }
 }
 
-/* A section's row one slides through (components/parts.tsx Rail): its arrows, shown where there is more. */
-@media (min-width: 1024px) {
+/* A section's row one slides through (components/parts.tsx Rail): its arrows, shown where there is more, and only
+   for a pointer that hovers. The island takes `hidden` off where there is more; without a rule a button would then
+   show as itself on a touch screen too (a tablet held wide), so they are none until the pointer says otherwise. */
+.rail-go {
+  display: none;
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .rail-go:not([hidden]) {
     display: grid;
   }
@@ -555,11 +576,28 @@ form[aria-busy="true"] .search-spin {
     transparent
   );
 }
-.tabs-go:not([hidden]) {
-  display: grid;
+/* U4: arrows only for a pointer that can hover; a touch screen swipes, with the fade at the edge. While an arrow
+   shows, the row keeps its width clear, so no tab is ever under it. */
+@media (hover: hover) and (pointer: fine) {
+  .tabs-go:not([hidden]) {
+    display: grid;
+  }
+  /* Margin, not padding: padding in a scrolling row is only room at its end, and tabs would still pass under. */
+  [data-tabs][data-after] > ul {
+    margin-inline-end: 2.75rem;
+  }
+  [data-tabs][data-before] > ul {
+    margin-inline-start: 2.75rem;
+  }
 }
 .tabs-go {
   background: linear-gradient(to left, var(--color-bg) 55%, transparent);
+}
+/* U4: none on a touch screen even when the island has found more (it takes `hidden` off); see the rule above. */
+@media not ((hover: hover) and (pointer: fine)) {
+  .tabs-go {
+    display: none;
+  }
 }
 .tabs-go.left-0 {
   background: linear-gradient(to right, var(--color-bg) 55%, transparent);

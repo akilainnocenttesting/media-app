@@ -4,14 +4,14 @@ import { clock, seconds } from "@news/ui/news";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react";
 import { useTimeZone, useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { MediaPicker, Thumb } from "@/components/media/library";
 import { Badge, Bone, Button, cx, Dialog, Field, FormError, Notice, TextField } from "@/components/ui";
 import { call, client } from "@/lib/api";
 import { categoryName, flatTree } from "@/lib/categories";
 import type { Data, Draft, Locale, Post, Snapshot, Text } from "@/lib/editor/draft";
 import { contentKeys, useAsset, useAuthors, useCategories, useRegions, useTime } from "@/lib/queries";
-import { checks } from "@/lib/seo";
+import { checks, longRailWords } from "@/lib/seo";
 import { fromZoned, toZoned } from "@/lib/time";
 import { importYouTube } from "./blocks";
 
@@ -670,14 +670,20 @@ export function DetailsPanel({ draft, snap, locale, disabled }: Props) {
         />
       )}
       {["live_blog", "live_stream"].includes(data.type ?? "") && (
-        <TextField
-          label={t("railTitle")}
-          help={t("railTitleHelp")}
-          value={data.texts?.[locale]?.rail_title ?? ""}
-          maxLength={24}
-          disabled={disabled}
-          onChange={(x) => draft.changeText(locale, { rail_title: x.target.value })}
-        />
+        <>
+          <TextField
+            label={t("railTitle")}
+            help={t("railTitleHelp")}
+            value={data.texts?.[locale]?.rail_title ?? ""}
+            maxLength={24}
+            disabled={disabled}
+            onChange={(x) => draft.changeText(locale, { rail_title: x.target.value })}
+          />
+          <RailWords
+            text={data.texts?.[locale]?.rail_title ?? ""}
+            headline={data.texts?.[locale]?.headline ?? ""}
+          />
+        </>
       )}
       <TextField
         label={t("updateNote")}
@@ -708,6 +714,59 @@ export function DetailsPanel({ draft, snap, locale, disabled }: Props) {
 }
 
 // ---- SEO ----
+/** `value`, once it has stopped changing for `ms`: one question per pause in typing, not per key. */
+function useSettled<V>(value: V, ms = 600): V {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+/** Published stories of the last 30 days that this headline or address nearly repeats. */
+function Twins({
+  post,
+  locale,
+  headline,
+  slug,
+}: {
+  post: Post;
+  locale: Locale;
+  headline: string;
+  slug: string;
+}) {
+  const t = useTranslations("seo");
+  const asked = useSettled(`${headline}\u0000${slug}`);
+  const [h, s] = asked.split("\u0000") as [string, string];
+  const { data } = useQuery({
+    queryKey: [...contentKeys.post(post.id), "similar", locale, asked],
+    queryFn: () =>
+      call(() =>
+        client.GET("/api/v1/posts/{post_id}/similar", {
+          params: { path: { post_id: post.id }, query: { locale, headline: h, slug: s } },
+        }),
+      ),
+    enabled: h.trim().length >= 8,
+    staleTime: 60_000,
+  });
+  const found = data?.results ?? [];
+  if (!found.length) return null;
+  return (
+    <Notice tone="warning">
+      <p>{t("twins", { n: found.length })}</p>
+      <ul className="mt-1 list-disc ps-5">
+        {found.map((r) => (
+          <li key={r.post_id}>
+            <a href={`/content/${r.post_id}`} className="underline">
+              {r.headline}
+            </a>{" "}
+            <span className="text-caption text-text-secondary">{r.path}</span>
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  );
+}
 const ICON = { good: CircleCheck, warn: TriangleAlert, bad: CircleAlert };
 const TONE = { good: "text-success", warn: "text-warning", bad: "text-danger" };
 export function SeoPanel({ draft, snap, locale, disabled }: Props) {
@@ -732,6 +791,7 @@ export function SeoPanel({ draft, snap, locale, disabled }: Props) {
   const set = (values: Partial<Text>) => draft.changeText(locale, values);
   return (
     <div className="flex flex-col gap-5">
+      <Twins post={post} locale={locale} headline={text.headline ?? ""} slug={text.slug ?? ""} />
       <section aria-label={t("google")} className="rounded-md border border-border bg-bg p-4">
         <p className="text-caption text-text-secondary">{t("google")}</p>
         <p className="truncate text-brand-text text-title">{title || "…"}</p>
@@ -1043,5 +1103,17 @@ function Diff({
         </Button>
       )}
     </div>
+  );
+}
+
+/** U3: a word over 12 characters does not fit one line under a live ring, so the reader sees it end in "…". */
+function RailWords({ text, headline }: { text: string; headline: string }) {
+  const t = useTranslations("content");
+  const long = longRailWords(text, headline);
+  if (!long.length) return null;
+  return (
+    <Notice tone="warning">
+      <p>{t("railTitleLong", { words: long.join(", ") })}</p>
+    </Notice>
   );
 }

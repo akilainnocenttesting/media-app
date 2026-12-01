@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -23,11 +24,15 @@ import 'package:news_app/ui/tokens/theme.dart';
 import 'package:news_design_tokens/news_design_tokens.dart' show ThemeScheme;
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'net_log.dart';
+
 /// On a device, against an API filled by `seed_demo` whose app settings say: oldest version 0.1.0, theme Bold Ink.
 /// flutter test integration_test --flavor dev --dart-define-from-file=config/dev.json
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  final net = NetLog();
+  HttpOverrides.global = net;
 
   Future<void> until(WidgetTester t, Finder f, {int seconds = 30}) async {
     for (var i = 0; i < seconds * 5; i++) {
@@ -51,6 +56,8 @@ void main() {
     ThemeChoice? theme,
     String? dead,
   }) async {
+    // ignore: avoid_print
+    print('NET ${net.at} s launch');
     await t.pumpWidget(const SizedBox());
     final raw = await db.allPrefs();
     final settings = Settings.read(raw);
@@ -214,7 +221,10 @@ void main() {
     await until(t, find.descendant(of: find.byType(CoverCard), matching: find.byType(MetaLine)));
     final watch = Stopwatch()..start();
     await launch(t, db, dead: 'http://127.0.0.1:9');
-    while (find.textContaining('kusoma').evaluate().isEmpty) {
+    // The cover's meta line, by its kind: its words depend on the story (a video shows its length, not its
+    // reading time).
+    final cached = find.descendant(of: find.byType(CoverCard), matching: find.byType(MetaLine));
+    while (cached.evaluate().isEmpty) {
       await t.pump(const Duration(milliseconds: 16));
       if (watch.elapsedMilliseconds > 8000) fail('no cached news');
     }

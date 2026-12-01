@@ -499,6 +499,11 @@ class StringsSw extends Strings {
   String get olderStories => 'Habari za awali';
 
   @override
+  String pageN(int n) {
+    return 'Ukurasa wa $n';
+  }
+
+  @override
   String get openInApp => 'Soma kwa urahisi kwenye programu';
 
   @override
@@ -547,7 +552,7 @@ class StringsSw extends Strings {
   String get searchLabel => 'Tafuta habari';
 
   @override
-  String get searchPlaceholder => 'Habari, mahali, mtu au mwandishi';
+  String get searchPlaceholder => 'Tafuta habari…';
 
   @override
   String get searchGo => 'Tafuta';
@@ -942,7 +947,7 @@ class StringsSw extends Strings {
       'Kivinjari hiki hakionyeshi arifa. Kwenye iPhone, weka tovuti kwenye skrini ya mwanzo kwanza.';
 
   @override
-  String get storiesRail => 'Habari za sasa';
+  String get liveRail => 'Mubashara sasa';
 
   @override
   String get seenStory => 'Umeshaiona';

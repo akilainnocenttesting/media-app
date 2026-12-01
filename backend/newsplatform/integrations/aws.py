@@ -34,7 +34,7 @@ class AwsConfig(ProviderConfig):
     secret_access_key: SecretStr | None = field(None, "Secret access key", "Ufunguo wa siri")
 
     @model_validator(mode="after")
-    def _credentials(self) -> AwsConfig:
+    def _credentials(self) -> "AwsConfig":
         if bool(self.access_key_id) != bool(self.secret_access_key):
             raise ValueError("Provide both the access key ID and the secret, or neither")
         if self.role_arn and not _ROLE.match(self.role_arn):

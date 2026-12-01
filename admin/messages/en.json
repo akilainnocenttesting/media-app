@@ -660,6 +660,7 @@
     "updateNoteHelp": "Shown to readers when the story has moved on.",
     "railTitle": "Title in the live rail",
     "railTitleHelp": "Under the ring on Home, on two short lines. At most 24 characters. Empty: the headline, cut between words.",
+    "railTitleLong": "“{words}” is longer than 12 characters: under the ring it will end in “…”. A shorter word reads better.",
     "correctionNote": "Correction note",
     "correctionNoteHelp": "Shown to readers: what was wrong, and what is right.",
     "sourceUrl": "Original source (address)",
@@ -912,7 +913,8 @@
         "good": "The keyword is in the address.",
         "bad": "Use the keyword in the address."
       }
-    }
+    },
+    "twins": "{n, plural, one {A story from the last 30 days has a nearly identical headline or address} other {# stories from the last 30 days have a nearly identical headline or address}}. Make sure this is not the same story."
   },
   "engagement": {
     "lead": "What readers may do here. Anything not set follows the category, then the site.",

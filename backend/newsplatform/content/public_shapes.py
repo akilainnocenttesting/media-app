@@ -113,6 +113,11 @@ class PublicLabelSerializer(serializers.Serializer[Any]):
     path = serializers.CharField()
 
 
+class CrumbSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField()
+    path = serializers.CharField()
+
+
 class ArticleSerializer(CardSerializer):
     """`body` is a content document (support/packages/content-schema). `assets` holds its files, by id."""
 
@@ -122,7 +127,8 @@ class ArticleSerializer(CardSerializer):
     links = serializers.DictField(
         child=schema("RelatedTarget", path=serializers.CharField(), headline=serializers.CharField())
     )
-    breadcrumbs = PublicCategorySerializer(many=True)
+    # Home → parent sections → section → the story itself (S3).
+    breadcrumbs = CrumbSerializer(many=True)
     tags = PublicLabelSerializer(many=True)
     regions = serializers.ListField(
         child=schema("PublicRegion", slug=serializers.CharField(), name=serializers.CharField())
@@ -174,10 +180,12 @@ class PublicCategoryDetailSerializer(PublicCategorySerializer):
 
 class CategoryPageSerializer(FeedPageSerializer):
     category = PublicCategoryDetailSerializer()
+    breadcrumbs = CrumbSerializer(many=True)
 
 
 class TagPageSerializer(FeedPageSerializer):
     tag = PublicLabelSerializer()
+    breadcrumbs = CrumbSerializer(many=True)
 
 
 class StoryPageSerializer(FeedPageSerializer):
@@ -189,6 +197,7 @@ class StoryPageSerializer(FeedPageSerializer):
         summary=_text(),
         is_active=serializers.BooleanField(),
     )
+    breadcrumbs = CrumbSerializer(many=True)
 
 
 class PublicAuthorSerializer(PublicBylineSerializer):
@@ -199,6 +208,7 @@ class PublicAuthorSerializer(PublicBylineSerializer):
 
 class AuthorPageSerializer(FeedPageSerializer):
     author = PublicAuthorSerializer()
+    breadcrumbs = CrumbSerializer(many=True)
 
 
 class HomeSerializer(serializers.Serializer[Any]):

@@ -136,22 +136,15 @@ class BreakingBanner extends StatelessWidget {
   }
 }
 
-/// Rounds at the top, as people know them from their phones (ADR-0051): live coverage first, its red ring turning
-/// and marked LIVE; then the day's stories in a still red ring. Stories already read turn grey and go last, so what
-/// is new is always first. The next one always peeks in and the edge fades while there is more, so the row visibly
+/// Rounds at the top, as people know them from their phones (ADR-0051): live coverage and only that (U2), each red
+/// ring turning and marked LIVE; an ordinary story is never a ring, and with nothing live there is no row. The next one always peeks in and the edge fades while there is more, so the row visibly
 /// goes on.
 class LiveRail extends StatefulWidget {
-  const LiveRail({
-    super.key,
-    required this.live,
-    this.stories = const [],
-    this.seen = const {},
-    required this.onTap,
-  });
+  const LiveRail({super.key, required this.live, this.seen = const {}, required this.onTap});
 
-  /// Null: a skeleton. Empty with no stories: nothing at all.
+  /// Null (still loading) or empty: nothing at all. Nothing is live far more often than something is, so the
+  /// skeleton keeps no room for the row; live coverage comes in above the news with breaking news (U2).
   final List<Story>? live;
-  final List<Story> stories;
 
   /// Paths of the stories read on this phone.
   final Set<String> seen;
@@ -196,29 +189,16 @@ class _LiveRailState extends State<LiveRail> {
   @override
   Widget build(BuildContext context) {
     final live = widget.live;
-    final ids = {for (final x in live ?? const <Story>[]) x.id};
-    final rest = [
-      for (final x in widget.stories)
-        if (!ids.contains(x.id)) x,
-    ];
-    if (live != null && live.isEmpty && rest.isEmpty) return const SizedBox.shrink();
+    if (live == null || live.isEmpty) return const SizedBox.shrink();
     final s = Strings.of(context);
     final style = LiveRail.label(context);
     bool read(Story x) => widget.seen.contains(x.path);
-    final List<(Story?, bool)> shown = live == null
-        ? List.filled(5, (null, false))
-        : [
-            for (final x in live) (x, true),
-            for (final x in rest)
-              if (!read(x)) (x, false),
-            for (final x in rest)
-              if (read(x)) (x, false),
-          ];
+    final List<(Story?, bool)> shown = [for (final x in live) (x, true)];
     const fade = 36.0;
     final solid = context.colors.textPrimary;
     return Semantics(
       container: true,
-      label: s.storiesRail,
+      label: s.liveRail,
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,
         child: SizedBox(

@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections.abc import Callable, Iterator
 
 from newsplatform.common.locales import DEFAULT
 
@@ -96,3 +97,16 @@ def slugify(text: str, limit: int = 80) -> str:
             break
         out = joined
     return out or (words[0][:limit] if words else "")
+
+
+def numbered(base: str, limit: int = 100) -> Iterator[str]:
+    """`base`, then `base-2`, `base-3`, ...: a reader can read a second story's address (never a hex tail)."""
+    yield base
+    for n in range(2, 10_000):
+        tail = f"-{n}"
+        yield f"{base[: limit - len(tail)].rstrip('-')}{tail}"
+
+
+def first_free(base: str, taken: Callable[[str], bool], limit: int = 100) -> str:
+    """The first of `numbered(base)` that `taken` says is free."""
+    return next(s for s in numbered(base, limit) if not taken(s))

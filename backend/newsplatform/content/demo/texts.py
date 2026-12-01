@@ -345,6 +345,10 @@ RAIL_TITLES: list[T] = [
     ("Bunge: Bajeti ya Elimu", "Budget debate"),
     ("Mafuriko Morogoro", "Morogoro floods"),
     ("Kinachoendelea Bungeni", "Parliament, live"),
+    ("Mbio za Kilimanjaro", "Kilimanjaro Marathon"),
+    ("Ligi Kuu: Mechi ya Leo", "League match, live"),
+    ("Mvua kubwa Dar es Salaam", "Heavy rain in Dar"),
+    ("Maonyesho ya Sabasaba", "Sabasaba trade fair"),
 ]
 
 # The site's own pages. Said to be samples in so many words: the real ones are the publisher's to write (G5).

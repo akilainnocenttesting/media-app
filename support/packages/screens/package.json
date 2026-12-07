@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@news/ui": "workspace:*",
-    "lucide-react": "1.78.0"
+    "lucide-react": "1.84.0"
   },
   "peerDependencies": {
     "react": "19.3.1",

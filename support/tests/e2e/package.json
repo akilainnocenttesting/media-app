@@ -8,10 +8,10 @@
     "screens": "SCREENS=${SCREENS:-m1} playwright test && node contact-sheet.mjs ${SCREENS:-m1}"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
-    "@playwright/test": "1.65.1",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "^24",
-    "lighthouse": "13.6.0",
+    "lighthouse": "13.8.0",
     "typescript": "5.9.3"
   }
 }

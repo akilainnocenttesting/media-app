@@ -19,9 +19,9 @@
   },
   "dependencies": {
     "@news/content-schema": "workspace:*",
-    "hls.js": "1.7.4",
-    "lucide-react": "1.78.0",
-    "radix-ui": "1.8.1"
+    "hls.js": "1.7.5",
+    "lucide-react": "1.91.0",
+    "radix-ui": "1.8.4"
   },
   "peerDependencies": {
     "react": "19.3.1",
@@ -34,6 +34,6 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "typescript": "5.9.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

@@ -80,7 +80,7 @@ jobs:
         with: { persist-credentials: false }
       - name: Watch the runner (memory every 5 s, the kernel's log)
         run: support/scripts/ci-watch.sh start "$EVIDENCE"
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.13.9" }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: gradle }
@@ -90,7 +90,7 @@ jobs:
           version=$(jq -er '.flutter // empty' mobile/.fvmrc) && [ -n "$version" ] ||
             { echo "::error file=mobile/.fvmrc::No Flutter version in mobile/.fvmrc"; exit 1; }
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with: { flutter-version: "${{ steps.flutter.outputs.version }}", channel: stable, cache: true }
       - name: The API, filled by the demo seed
         working-directory: backend
@@ -186,7 +186,7 @@ jobs:
           version=$(jq -er '.flutter // empty' mobile/.fvmrc) && [ -n "$version" ] ||
             { echo "::error file=mobile/.fvmrc::No Flutter version in mobile/.fvmrc"; exit 1; }
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with: { flutter-version: "${{ steps.flutter.outputs.version }}", channel: stable, cache: true }
       - run: ../support/scripts/ci-retry-network.sh flutter pub get --enforce-lockfile
       - name: A release that only lacks a signature
